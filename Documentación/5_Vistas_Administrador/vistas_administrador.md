@@ -50,3 +50,35 @@ Es la pantalla de ajustes de cuenta del administrador. Permite cambiar nombre, c
 - Extrae el ID del usuario actual de la sesión.
 - Pide a la base de datos la información de ese usuario y la muestra en la pantalla.
 - **Doble Seguridad:** Si el administrador presiona "Guardar Cambios", la página (usando JavaScript) lanza un mensaje pidiendo su contraseña actual. Esta se envía a `verify_password.php`. Solo si responde que es correcta, la página permite que la nueva información sea enviada a `perfil_action.php` para guardarse de verdad.
+
+---
+
+## `ventas.php` y `historial_ventas.php` (Punto de Venta e Historial)
+
+### 1. Propósito
+- `ventas.php`: Es la pantalla de **Punto de Venta (POS)** en mostrador. Permite buscar repuestos, agregarlos a una venta rápida, asociar un cliente por su documento y generar la factura.
+- `historial_ventas.php`: Muestra el listado histórico de todas las ventas realizadas, con opciones para ver detalles, imprimir factura (`public/factura.php`), modificar cantidades o anular una venta.
+
+### 2. Lógica y Funcionamiento
+- Ambas pantallas se comunican vía `fetch()` con `controllers/venta_action.php`, que recalcula totales en el servidor y actualiza el stock de forma transaccional.
+
+---
+
+## `usuarios.php` (Gestión de Usuarios y Roles)
+
+### 1. Propósito
+Permite al administrador crear nuevas cuentas de **Administradores** y **Vendedores**, editar sus datos, cambiar su rol o activar/desactivar su acceso al sistema.
+
+### 2. Lógica y Funcionamiento
+- Envía las acciones (`create`, `update`, `toggle_status`) a `controllers/usuarios_action.php`.
+
+---
+
+## `sidebar.php` y Diseño Móvil (`public/css/admin_responsive.css`)
+
+### 1. Propósito
+`sidebar.php` es el menú lateral compartido por todas las pantallas del administrador (`Inicio`, `Punto de Venta`, `Historial de Ventas`, `Marcas`, `Repuestos`, `Catálogo`, `Gestión de usuarios`, `Configuración`).
+
+### 2. Lógica y Funcionamiento
+- En computadoras (`>= 768px`), el menú se mantiene fijo a la izquierda (`260px`).
+- En celulares (`< 768px`), `admin_responsive.css` oculta el menú lateral por defecto para que el contenido use el `100%` del ancho y muestra un botón hamburguesa (`☰`) en la barra superior. Al tocarlo, el menú aparece flotando encima con un fondo oscuro semitransparente (`#sidebarBackdrop`) y se cierra al tocar fuera o elegir una opción.

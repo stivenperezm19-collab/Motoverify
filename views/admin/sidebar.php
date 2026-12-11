@@ -1,7 +1,16 @@
 <?php
 $current_page = basename($_SERVER['PHP_SELF']);
 ?>
-<aside class="sidebar">
+<link rel="stylesheet" href="../../public/css/admin_responsive.css?v=1">
+
+<aside class="sidebar" id="adminSidebar">
+    <div class="sidebar-mobile-header d-md-none">
+        <img src="../../public/assets/images/logo_motoverify.png" alt="Motoverify">
+        <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Cerrar menú">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+
     <div class="px-3 mb-3 mt-3 dropdown">
         <button class="btn btn-light w-100 d-flex align-items-center justify-content-center gap-2 fw-semibold border" style="border-radius: 12px; padding: 12px;" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="fa-solid fa-plus text-primary"></i> Nuevo
@@ -42,3 +51,83 @@ $current_page = basename($_SERVER['PHP_SELF']);
         </a>
     </div>
 </aside>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<script>
+(function () {
+    const sidebar = document.getElementById('adminSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const closeBtn = document.getElementById('sidebarCloseBtn');
+    const topbar = document.querySelector('.topbar-global');
+    const mainContent = document.querySelector('.main-content');
+
+    function isMobile() {
+        return window.innerWidth < 768;
+    }
+
+    function openSidebar() {
+        if (!sidebar || !backdrop) return;
+        sidebar.classList.add('show');
+        backdrop.classList.add('show');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeSidebar() {
+        if (!sidebar || !backdrop) return;
+        sidebar.classList.remove('show');
+        backdrop.classList.remove('show');
+        document.body.style.overflow = '';
+    }
+
+    function syncTopbarSpacing() {
+        if (!topbar || !mainContent) return;
+        if (isMobile()) {
+            const hasSearch = !!topbar.querySelector('.search-container');
+            document.body.classList.toggle('topbar-compact', !hasSearch);
+            mainContent.style.marginTop = topbar.offsetHeight + 'px';
+        } else {
+            document.body.classList.remove('topbar-compact');
+            mainContent.style.marginTop = '';
+            closeSidebar();
+        }
+    }
+
+    document.addEventListener('click', function (e) {
+        const menuBtn = e.target.closest('#mobileMenuBtn');
+        if (menuBtn) {
+            if (sidebar && sidebar.classList.contains('show')) {
+                closeSidebar();
+            } else {
+                openSidebar();
+            }
+            return;
+        }
+        if (e.target === backdrop) {
+            closeSidebar();
+        }
+    });
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', closeSidebar);
+    }
+
+    if (sidebar) {
+        sidebar.querySelectorAll('.nav-item, .dropdown-item').forEach(function (link) {
+            link.addEventListener('click', function () {
+                if (isMobile()) closeSidebar();
+            });
+        });
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && sidebar && sidebar.classList.contains('show')) {
+            closeSidebar();
+        }
+    });
+
+    window.addEventListener('resize', syncTopbarSpacing);
+    window.addEventListener('load', syncTopbarSpacing);
+    syncTopbarSpacing();
+})();
+</script>

@@ -6,22 +6,31 @@ El objetivo de esta documentación es que cualquier persona, con o sin conocimie
 
 ## Estructura de la Documentación
 
-La documentación está organizada en las siguientes categorías (carpetas) para facilitar su consulta:
+La documentación está organizada en las siguientes secciones para facilitar su consulta:
+
+### 0. [Guía General de Arquitectura y Conexiones](0_Guia_Arquitectura_y_Conexiones.md)
+**Empieza por aquí si eres estudiante.** Explica con lenguaje sencillo cómo se comunican las pantallas (Frontend), las rutas por rol, los controladores, los modelos, la base de datos, el ciclo completo de un pedido y el diseño móvil.
 
 ### 1. [Configuración y Base de Datos](1_Configuracion_y_BD/)
-Archivos que se encargan de la conexión principal del sistema y de preparar el terreno para que todo funcione. Aquí encontrarás cómo nos conectamos a la base de datos y cómo interactuamos con servicios externos.
+Archivos que se encargan de la conexión principal del sistema (`database.php`) y de las claves de servicios de Inteligencia Artificial (`api.php`).
 
 ### 2. [Modelos de Datos](2_Modelos_de_Datos/)
-En el sistema, los "Modelos" son los encargados directos de hablar con la base de datos (guardar, buscar, eliminar). Aquí explicamos cómo funcionan los modelos de Administrador, Categorías, Marcas y Repuestos.
+Los "Modelos" son los encargados directos de hablar con la base de datos (guardar, buscar, actualizar, eliminar). Incluye `AdministradorModel`, `ClienteModel`, `CategoriaModel`, `ImagenModel`, `MarcaModel`, `RepuestoModel` y `VentaModel`.
 
 ### 3. [Controladores (Lógica)](3_Controladores_Logica/)
-Los "Controladores" son el cerebro de las operaciones. Reciben las peticiones del usuario, procesan la información y toman decisiones (por ejemplo, validar un inicio de sesión o guardar un repuesto nuevo).
+Los "Controladores" son el cerebro de las operaciones. Reciben las peticiones del usuario, validan permisos y procesan la información (autenticación, registro de clientes, carrito y pedidos, punto de venta, gestión de usuarios, búsqueda QR e Inteligencia Artificial).
 
 ### 4. [Vistas Públicas (Frontend)](4_Vistas_Publicas/)
-Explicación de las páginas que ven los clientes finales, como la pantalla principal de búsqueda y la ficha técnica detallada de cada repuesto.
+Explicación de las páginas públicas (`index.php`, `ficha_tecnica.php`, `registro.php`, `reset_password.php` y `factura.php`).
 
 ### 5. [Vistas de Administrador (Panel)](5_Vistas_Administrador/)
-Explicación de las pantallas internas exclusivas para los administradores, desde donde pueden gestionar el inventario, ver gráficas de inicio (Dashboard) y modificar su perfil.
+Explicación de las pantallas exclusivas para administradores (`dashboard.php`, `repuestos.php`, `marcas.php`, `catalogo.php`, `ventas.php`, `historial_ventas.php`, `usuarios.php`, `perfil.php` y `sidebar.php`).
+
+### 6. [Vistas de Vendedor (Panel de Ventas y Pedidos)](6_Vistas_Vendedor/)
+Explicación de las pantallas del personal de ventas (`dashboard.php`, `pedidos.php`, `ventas.php`, `historial_ventas.php`, `repuestos.php`, `marcas.php`, `catalogo.php`, `perfil.php` y `sidebar.php`).
+
+### 7. [Vistas de Cliente (Tienda, Carrito y Pedidos)](7_Vistas_Cliente/)
+Explicación de las pantallas para clientes y visitantes (`topbar.php`, `sidebar.php`, `dashboard.php`, `catalogo.php` con diagrama interactivo, `repuestos.php`, `detalle_producto.php`, `carrito.php`, `checkout.php`, `historial_compras.php`, `detalle_compra.php` y `perfil.php`).
 
 ---
 

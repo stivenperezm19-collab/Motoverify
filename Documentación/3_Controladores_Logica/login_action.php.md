@@ -5,38 +5,41 @@
 ---
 
 ## 1. Propósito
-Este archivo es el **guardia de seguridad** del panel de administración. Su única tarea es recibir el usuario y la contraseña que una persona escribe en la pantalla de inicio de sesión y decidir si le permite entrar al sistema o no.
+Este archivo es el **guardia de seguridad central** de toda la plataforma. Recibe el correo (o usuario) y la contraseña desde la pantalla de inicio de sesión, identifica qué tipo de usuario es (`Administrador`, `Vendedor` o `Cliente`), le entrega su sesión y lo envía al panel que le corresponde.
+
+---
 
 ## 2. Lógica Principal
-Trabaja como un recepcionista que verifica una lista de invitados:
-1. Revisa que la persona sí haya escrito tanto su usuario/correo como su contraseña.
-2. Le pide al modelo (`AdministradorModel.php`) que busque en la base de datos si existe alguien con ese correo.
-3. Si la persona existe, compara la contraseña que escribieron con la contraseña segura (encriptada) guardada en el sistema.
-4. Si todo coincide, le entrega una "credencial virtual" (llamada sesión) y le dice a la página web que deje pasar a la persona al panel principal.
-5. Si falla en algún punto, devuelve un mensaje de error ("Usuario incorrecto", "Contraseña incorrecta", etc.).
+1. Verifica que ambos campos (correo/usuario y contraseña) no lleguen vacíos.
+2. Busca primero en la tabla de personal interno (`AdministradorModel::getByUserOrEmail`).
+   - Revisa si la cuenta está `'Inactivo'` para bloquear el acceso.
+   - Si la contraseña coincide, guarda la sesión (`user_id`, `nombre`, `email`, `rol`) y responde en JSON la ruta de destino: `../views/admin/dashboard.php` (si es Administrador) o `../views/vendedor/dashboard.php` (si es Vendedor).
+3. Si no aparece como empleado, busca en la tabla de clientes (`ClienteModel::getByEmail`).
+   - Si está activo y la contraseña coincide, crea la sesión con `$_SESSION['rol'] = 'Cliente'` y `$_SESSION['is_cliente'] = true`, y lo redirige a `../views/cliente/dashboard.php`.
+4. Si no coincide en ningún lado, devuelve un error en JSON (`"Usuario o contraseña incorrectos."`).
+
+---
 
 ## 3. Relación con Otros Archivos
-- **Depende de:** `config/database.php` (para conectarse) y `models/AdministradorModel.php` (para buscar al usuario).
-- **Es utilizado por:** El formulario de inicio de sesión que está en `public/index.php`. Este archivo es el que procesa la petición cuando se presiona el botón "Iniciar Sesión".
+- **Depende de:** `config/database.php`, `models/AdministradorModel.php` y `models/ClienteModel.php`.
+- **Es utilizado por:** El modal de inicio de sesión en `public/index.php`.
+
+---
 
 ## 4. Fragmento de Código Clave
 
 ```php
-// Comparamos la contraseña que escribió el usuario con la encriptada en la base de datos
-if (password_verify($password, $user['password'])) {
-    
-    // ¡La contraseña es correcta! Le creamos su sesión (su "gafete" virtual)
-    $_SESSION['user_id'] = $user['id'];
-    $_SESSION['email'] = $user['email'];
-    
-    // Le avisamos a la pantalla que la validación fue exitosa para que lo deje pasar
-    echo json_encode(['status' => 'success', 'redirect' => '../views/admin/dashboard.php']);
-    exit;
-} else {
-    // Si la contraseña no coincide
-    echo json_encode(['status' => 'error', 'message' => 'La contraseña es incorrecta.']);
-    exit;
+$_SESSION['user_id'] = $user['id'];
+$_SESSION['nombre'] = $user['nombre'] ?? $user['usuario'] ?? 'Usuario';
+$_SESSION['email'] = $user['email'];
+$_SESSION['rol'] = $user['rol'] ?? 'Administrador';
+
+$redirect = '../views/admin/dashboard.php';
+if ($_SESSION['rol'] === 'Vendedor') {
+    $redirect = '../views/vendedor/dashboard.php';
 }
+
+echo json_encode(['status' => 'success', 'redirect' => $redirect]);
 ```
 **¿Qué hace esto?**
-Usa la función `password_verify` para comprobar contraseñas de forma segura. Si todo está bien, guarda el ID del usuario en `$_SESSION` (lo que le da acceso a las demás páginas restringidas) y responde con un mensaje de éxito (`success`) para que la pantalla redirija al dashboard.
+Guarda el "gafete virtual" del usuario en `$_SESSION` y le indica al navegador a qué panel debe saltar según su rol.

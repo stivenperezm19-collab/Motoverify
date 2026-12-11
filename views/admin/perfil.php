@@ -179,10 +179,15 @@ try {
 <body>
 
     <header class="topbar-global px-4 d-flex align-items-center justify-content-between">
-        <a href="dashboard.php" class="topbar-logo text-decoration-none">
-            <img src="../../public/assets/images/logo_motoverify.png?v=<?php echo time(); ?>" alt="Motoverify">
-        </a>
-        <div class="d-flex align-items-center gap-3">
+        <div class="d-flex align-items-center gap-2 topbar-left">
+            <button type="button" class="btn-mobile-menu d-md-none" id="mobileMenuBtn" aria-label="Abrir menú">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <a href="dashboard.php" class="topbar-logo text-decoration-none">
+                <img src="../../public/assets/images/logo_motoverify.png?v=<?php echo time(); ?>" alt="Motoverify">
+            </a>
+        </div>
+        <div class="d-flex align-items-center gap-3 topbar-actions has-search">
             <form action="repuestos.php" method="GET" class="search-container d-flex align-items-center" style="width: 400px; margin-bottom: 0;">
                 <input type="text" name="search" class="form-control" placeholder="Pulsar135/180/NS200" value="<?= htmlspecialchars($_GET['search'] ?? '') ?>" style="background:transparent;">
                 <div class="vr mx-2"></div>

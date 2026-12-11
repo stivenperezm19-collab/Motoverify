@@ -159,10 +159,15 @@ try {
 
     <!-- Topbar Global -->
     <header class="topbar-global px-4 d-flex align-items-center justify-content-between">
-        <a href="dashboard.php" class="topbar-logo text-decoration-none">
-            <img src="../../public/assets/images/logo_motoverify.png?v=<?php echo time(); ?>" alt="Motoverify">
-        </a>
-        <div class="d-flex align-items-center gap-3">
+        <div class="d-flex align-items-center gap-2 topbar-left">
+            <button type="button" class="btn-mobile-menu d-md-none" id="mobileMenuBtn" aria-label="Abrir menú">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <a href="dashboard.php" class="topbar-logo text-decoration-none">
+                <img src="../../public/assets/images/logo_motoverify.png?v=<?php echo time(); ?>" alt="Motoverify">
+            </a>
+        </div>
+        <div class="d-flex align-items-center gap-3 topbar-actions has-search">
             <form action="repuestos.php" method="GET" class="search-container d-flex align-items-center" style="width: 400px; margin-bottom: 0;">
                 <input type="text" name="search" class="form-control" placeholder="Pulsar135/180/NS200" value="<?= htmlspecialchars($_GET['search'] ?? '') ?>" style="background:transparent;">
                 <div class="vr mx-2"></div>
@@ -173,7 +178,7 @@ try {
             <button type="button" class="btn btn-primary d-flex align-items-center justify-content-center" style="width: 45px; height: 45px; border-radius: 12px;" data-bs-toggle="modal" data-bs-target="#iaAdminModal">
                 <i class="fa-solid fa-camera fs-5"></i>
             </button>
-            <a href="perfil.php" class="d-flex align-items-center me-3 bg-light rounded-pill px-3 py-1 border border-secondary-subtle text-decoration-none" style="transition: all 0.2s; cursor: pointer;" onmouseover="this.style.backgroundColor='#e9ecef'" onmouseout="this.style.backgroundColor='#f8f9fa'">
+            <a href="perfil.php" class="d-flex align-items-center me-3 bg-light rounded-pill px-3 py-1 border border-secondary-subtle text-decoration-none topbar-user-pill" style="transition: all 0.2s; cursor: pointer;" onmouseover="this.style.backgroundColor='#e9ecef'" onmouseout="this.style.backgroundColor='#f8f9fa'">
                 <i class="fa-solid fa-circle-user text-primary fs-4 me-2"></i>
                 <span class="text-dark fw-bold" style="font-size: 0.95rem;"><?= ucfirst(explode('@', $_SESSION['email'])[0]) ?></span>
             </a>

@@ -11,14 +11,19 @@ if (isset($_SESSION['carrito']) && is_array($_SESSION['carrito'])) {
 ?>
 <!-- ===== TOPBAR CLIENTE / CONSULTA PÚBLICA ===== -->
 <header class="topbar-global px-4 d-flex align-items-center justify-content-between">
-    <!-- Logo Motoverify -->
-    <a href="<?= $is_cliente_auth ? 'dashboard.php' : 'repuestos.php' ?>" class="topbar-logo text-decoration-none">
-        <img src="../../public/assets/images/logo_motoverify.png?v=<?= time() ?>" alt="Motoverify">
-    </a>
+    <!-- Botón menú móvil + Logo Motoverify -->
+    <div class="d-flex align-items-center gap-2 topbar-left">
+        <button type="button" class="btn-mobile-menu d-md-none" id="mobileMenuBtn" aria-label="Abrir menú">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+        <a href="<?= $is_cliente_auth ? 'dashboard.php' : 'repuestos.php' ?>" class="topbar-logo text-decoration-none">
+            <img src="../../public/assets/images/logo_motoverify.png?v=<?= time() ?>" alt="Motoverify">
+        </a>
+    </div>
 
     <!-- Buscador en tiempo real hacia Repuestos -->
-    <div class="d-flex align-items-center gap-3">
-        <form action="repuestos.php" method="GET" class="search-container d-flex align-items-center d-none d-md-flex" style="width: 380px; margin-bottom: 0;">
+    <div class="d-flex align-items-center gap-3 topbar-actions has-search">
+        <form action="repuestos.php" method="GET" class="search-container d-flex align-items-center" style="width: 380px; margin-bottom: 0;">
             <i class="fa-solid fa-magnifying-glass text-muted me-2"></i>
             <input type="text" name="search" class="form-control" placeholder="Buscar repuestos, marcas o modelos..." value="<?= htmlspecialchars($_GET['search'] ?? '') ?>" style="background:transparent; border:none; box-shadow:none;">
             <?php if (!empty($_GET['search'])): ?>
@@ -69,7 +74,7 @@ if (isset($_SESSION['carrito']) && is_array($_SESSION['carrito'])) {
                 <a href="../../public/index.php?register=1" class="btn btn-outline-primary fw-semibold px-3 py-2 d-none d-sm-inline-flex align-items-center gap-2" style="border-radius: 12px;">
                     <i class="fa-solid fa-user-plus"></i> Registrarse
                 </a>
-                <a href="../../public/index.php?login=1" class="btn btn-primary fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2 shadow-sm" style="border-radius: 12px; background: #004ba8; border: none;">
+                <a href="../../public/index.php?login=1" class="btn btn-primary fw-semibold px-3 py-2 d-inline-flex align-items-center gap-2 shadow-sm btn-login-mobile" style="border-radius: 12px; background: #004ba8; border: none;">
                     <i class="fa-solid fa-arrow-right-to-bracket"></i> Iniciar Sesión
                 </a>
             </div>

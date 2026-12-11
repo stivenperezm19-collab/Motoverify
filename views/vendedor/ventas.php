@@ -52,11 +52,16 @@ $repuestos = $repModel->getForPos();
 </head>
 <body>
     <header class="topbar-global px-4 d-flex align-items-center justify-content-between">
-        <a href="dashboard.php" class="topbar-logo text-decoration-none">
-            <img src="../../public/assets/images/logo_motoverify.png" alt="Motoverify">
-        </a>
-        <div class="d-flex align-items-center gap-3">
-            <a href="perfil.php" class="d-flex align-items-center me-3 bg-light rounded-pill px-3 py-1 border border-secondary-subtle text-decoration-none" style="transition: all 0.2s; cursor: pointer;" onmouseover="this.style.backgroundColor='#e9ecef'" onmouseout="this.style.backgroundColor='#f8f9fa'">
+        <div class="d-flex align-items-center gap-2 topbar-left">
+            <button type="button" class="btn-mobile-menu d-md-none" id="mobileMenuBtn" aria-label="Abrir menú">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <a href="dashboard.php" class="topbar-logo text-decoration-none">
+                <img src="../../public/assets/images/logo_motoverify.png" alt="Motoverify">
+            </a>
+        </div>
+        <div class="d-flex align-items-center gap-3 topbar-actions">
+            <a href="perfil.php" class="d-flex align-items-center me-3 bg-light rounded-pill px-3 py-1 border border-secondary-subtle text-decoration-none topbar-user-pill" style="transition: all 0.2s; cursor: pointer;" onmouseover="this.style.backgroundColor='#e9ecef'" onmouseout="this.style.backgroundColor='#f8f9fa'">
                 <i class="fa-solid fa-circle-user text-primary fs-4 me-2"></i>
                 <span class="text-dark fw-bold" style="font-size: 0.95rem;"><?= ucfirst(explode('@', $_SESSION['email'])[0]) ?></span>
             </a>

@@ -92,11 +92,16 @@ $pedidos = $ventaModel->getPedidosClientes([
 
     <!-- Topbar Global -->
     <header class="topbar-global px-4 d-flex align-items-center justify-content-between">
-        <a href="dashboard.php" class="topbar-logo text-decoration-none">
-            <img src="../../public/assets/images/logo_motoverify.png" alt="Motoverify">
-        </a>
-        <div class="d-flex align-items-center gap-3">
-            <a href="perfil.php" class="d-flex align-items-center me-3 bg-light rounded-pill px-3 py-1 border border-secondary-subtle text-decoration-none" style="transition: all 0.2s; cursor: pointer;">
+        <div class="d-flex align-items-center gap-2 topbar-left">
+            <button type="button" class="btn-mobile-menu d-md-none" id="mobileMenuBtn" aria-label="Abrir menú">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <a href="dashboard.php" class="topbar-logo text-decoration-none">
+                <img src="../../public/assets/images/logo_motoverify.png" alt="Motoverify">
+            </a>
+        </div>
+        <div class="d-flex align-items-center gap-3 topbar-actions">
+            <a href="perfil.php" class="d-flex align-items-center me-3 bg-light rounded-pill px-3 py-1 border border-secondary-subtle text-decoration-none topbar-user-pill" style="transition: all 0.2s; cursor: pointer;">
                 <i class="fa-solid fa-circle-user text-primary fs-4 me-2"></i>
                 <span class="text-dark fw-bold" style="font-size: 0.95rem;"><?= $nombre_vendedor_actual ?></span>
             </a>

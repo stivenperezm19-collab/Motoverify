@@ -1,0 +1,318 @@
+/* ===== ESTILOS RESPONSIVOS MÓVIL (< 768px) PARA PANEL ADMIN ===== */
+/* Mantiene intacto el diseño de escritorio (>= 768px) */
+
+.btn-mobile-menu {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 1.2rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.btn-mobile-menu:hover,
+.btn-mobile-menu:active {
+    background-color: #f1f5f9;
+    border-color: #cbd5e1;
+}
+
+.sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(2px);
+    z-index: 1060;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.sidebar-backdrop.show {
+    display: block;
+    opacity: 1;
+}
+
+.sidebar-mobile-header {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    html,
+    body {
+        overflow-x: hidden !important;
+        max-width: 100vw;
+    }
+
+    /* Botón hamburguesa visible solo en móvil */
+    .btn-mobile-menu {
+        display: inline-flex;
+    }
+
+    /* Topbar adaptado a móvil sin scroll horizontal */
+    .topbar-global {
+        height: auto !important;
+        min-height: 62px;
+        padding: 10px 12px !important;
+        flex-wrap: wrap !important;
+        row-gap: 10px;
+        column-gap: 8px;
+    }
+
+    .topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .topbar-logo {
+        height: auto !important;
+        max-width: calc(100% - 50px);
+    }
+
+    .topbar-logo img {
+        max-height: 42px !important;
+        width: auto;
+        max-width: 100%;
+        margin-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    .topbar-actions {
+        gap: 8px !important;
+        flex-shrink: 0;
+    }
+
+    .topbar-actions.has-search {
+        width: 100% !important;
+        justify-content: space-between;
+    }
+
+    .topbar-actions .search-container {
+        width: auto !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        padding: 4px 10px !important;
+    }
+
+    .topbar-actions .search-container input {
+        min-width: 0 !important;
+        width: 100%;
+        font-size: 0.88rem !important;
+        padding: 4px 6px !important;
+    }
+
+    .topbar-actions .search-container .vr {
+        margin-left: 6px !important;
+        margin-right: 6px !important;
+    }
+
+    .topbar-actions .search-container span {
+        font-size: 0.85rem;
+    }
+
+    .topbar-actions .btn,
+    .topbar-actions > a.rounded-circle {
+        min-height: 38px;
+        flex-shrink: 0;
+    }
+
+    .topbar-actions > button.btn-primary,
+    .topbar-actions > a.rounded-circle,
+    .topbar-actions > a.btn-outline-primary {
+        width: 38px !important;
+        height: 38px !important;
+        padding: 0 !important;
+    }
+
+    /* Píldora de usuario en vendedor (compacta en móvil) */
+    .topbar-actions .topbar-user-pill {
+        margin-right: 0 !important;
+        padding: 4px 10px !important;
+    }
+
+    .topbar-actions .topbar-user-pill span {
+        display: none !important;
+    }
+
+    .topbar-actions .topbar-user-pill i {
+        margin-right: 0 !important;
+    }
+
+    /* Botones de login/dropdown en topbar cliente */
+    .topbar-actions .dropdown > button {
+        padding: 4px 8px !important;
+    }
+
+    .topbar-actions .btn-login-mobile {
+        padding: 6px 12px !important;
+        font-size: 0.85rem !important;
+    }
+
+    /* Sidebar como Drawer / Off-canvas */
+    .sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        bottom: 0 !important;
+        width: 270px !important;
+        max-width: 82vw !important;
+        z-index: 1065 !important;
+        transform: translateX(-105%);
+        transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow-y: auto;
+        box-shadow: 6px 0 28px rgba(15, 23, 42, 0.18);
+        padding-top: 0 !important;
+    }
+
+    .sidebar.show {
+        transform: translateX(0);
+    }
+
+    .sidebar-mobile-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+        border-bottom: 1px solid #eaeaea;
+        background: #ffffff;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+
+    .sidebar-mobile-header img {
+        max-height: 36px;
+        width: auto;
+        object-fit: contain;
+    }
+
+    .sidebar-close-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #475569;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        cursor: pointer;
+    }
+
+    /* Contenido principal al 100% de ancho */
+    .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        margin-top: 116px;
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+    }
+
+    .main-content > .p-4 {
+        padding: 16px 14px !important;
+    }
+
+    /* Cuando la página no tiene buscador en topbar (topbar de 1 fila) */
+    body.topbar-compact .main-content {
+        margin-top: 68px;
+    }
+
+    /* Hero Banner */
+    .hero-banner {
+        padding: 18px 16px !important;
+        padding-left: 22px !important;
+    }
+
+    .hero-banner::before {
+        left: 10px !important;
+    }
+
+    .hero-banner > div:first-child {
+        padding-left: 8px !important;
+    }
+
+    .hero-banner h2 {
+        font-size: 1.3rem !important;
+    }
+
+    .hero-gears {
+        display: none !important;
+    }
+
+    /* Tarjeta de Marcas Destacadas */
+    .brands-card {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 16px !important;
+        padding: 16px !important;
+        margin-bottom: 24px !important;
+    }
+
+    .brands-card > div:first-child {
+        gap: 18px 24px !important;
+        justify-content: center !important;
+    }
+
+    .brands-card img {
+        height: auto !important;
+        max-height: 52px !important;
+        max-width: 120px !important;
+    }
+
+    .brands-card .btn-ver-todas {
+        align-self: center;
+        justify-content: center;
+    }
+
+    /* Tarjetas de Repuestos */
+    .part-card {
+        padding: 14px !important;
+        overflow: hidden;
+    }
+
+    .part-card .btn-edit {
+        top: 12px !important;
+        right: 12px !important;
+    }
+
+    .part-card .btn-arrow {
+        bottom: 12px !important;
+        right: 12px !important;
+    }
+
+    .part-card > .d-flex {
+        gap: 10px !important;
+        padding-right: 22px;
+    }
+
+    .part-card > .d-flex > .flex-grow-1 {
+        min-width: 0;
+    }
+
+    .part-img {
+        width: 82px !important;
+        height: 76px !important;
+        border-radius: 8px;
+    }
+
+    /* Tablas y cards generales en otras vistas admin */
+    .content-card {
+        padding: 14px !important;
+        overflow-x: auto;
+    }
+
+    .dashboard-body {
+        padding: 14px !important;
+    }
+}

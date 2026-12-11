@@ -52,3 +52,37 @@ Es una pantalla temporal y segura que le permite a un administrador crear una nu
 2. Verifica en la base de datos (tabla `password_resets`) si ese código secreto es válido.
 3. **Si es válido:** Le muestra un formulario al usuario para que escriba su nueva contraseña. Cuando la escribe, el sistema la encripta, actualiza su perfil y borra el código secreto para que no se pueda usar dos veces.
 4. **Si es inválido:** Muestra un mensaje de error y no permite cambiar nada (evitando ataques cibernéticos).
+
+---
+---
+
+# Documentación: `registro.php` (Registro de Clientes)
+
+**Ubicación:** `public/registro.php`
+
+---
+
+## 1. Propósito
+Es la pantalla donde un cliente nuevo puede crear su cuenta por sí mismo para empezar a comprar repuestos y hacer seguimiento a sus pedidos.
+
+## 2. Lógica Principal
+1. Si la persona ya tiene una sesión activa, la redirige automáticamente a su panel (`views/cliente/dashboard.php`, `views/admin/dashboard.php` o `views/vendedor/dashboard.php`).
+2. Muestra el formulario de registro (nombre, correo, documento, teléfono, dirección, ciudad y contraseña).
+3. Al enviar el formulario, JavaScript envía los datos a `controllers/cliente_auth_action.php` (`action = 'register'`) y, si todo es válido, inicia la sesión y lleva al cliente directo a su panel.
+
+---
+---
+
+# Documentación: `factura.php` (Comprobante Imprimible)
+
+**Ubicación:** `public/factura.php`
+
+---
+
+## 1. Propósito
+Genera una **factura limpia lista para imprimir o guardar como PDF** a partir de cualquier venta o pedido registrado en el sistema.
+
+## 2. Lógica Principal
+1. Verifica que exista una sesión activa (`$_SESSION['user_id']`) y lee el número de venta desde la URL (ej: `factura.php?id=12`).
+2. **Regla de privacidad:** Si quien entra es un `Cliente`, el sistema comprueba que la factura pertenezca exactamente a su `id_cliente`; si intenta ver la factura de otra persona, bloquea el acceso.
+3. Consulta los datos de la empresa, del cliente, del vendedor y el listado de repuestos de `DETALLE_VENTA`, y muestra un botón **"Imprimir / Guardar como PDF"** que activa `window.print()`.

@@ -53,10 +53,15 @@ $repuestos = $repModel->getForPos();
 </head>
 <body>
     <header class="topbar-global px-4 d-flex align-items-center justify-content-between">
-        <a href="dashboard.php" class="topbar-logo text-decoration-none">
-            <img src="../../public/assets/images/logo_motoverify.png" alt="Motoverify">
-        </a>
-        <div class="d-flex align-items-center gap-3">
+        <div class="d-flex align-items-center gap-2 topbar-left">
+            <button type="button" class="btn-mobile-menu d-md-none" id="mobileMenuBtn" aria-label="Abrir menú">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <a href="dashboard.php" class="topbar-logo text-decoration-none">
+                <img src="../../public/assets/images/logo_motoverify.png" alt="Motoverify">
+            </a>
+        </div>
+        <div class="d-flex align-items-center gap-3 topbar-actions">
             <a href="perfil.php" class="d-flex align-items-center justify-content-center bg-light text-secondary rounded-circle text-decoration-none" style="width: 45px; height: 45px; font-size: 1.2rem; border: 1px solid #e0e0e0; transition: background 0.2s;" onmouseover="this.style.backgroundColor='#e9ecef'" onmouseout="this.style.backgroundColor='#f8f9fa'">
                 <i class="fa-regular fa-user"></i>
             </a>
