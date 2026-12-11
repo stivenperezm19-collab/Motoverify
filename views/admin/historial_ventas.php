@@ -13,9 +13,12 @@ $f_total = $_GET['f_total'] ?? '';
 
 $ventas = [];
 try {
-    $query = "SELECT v.id_venta, v.fecha, v.total, v.estado, a.usuario AS vendedor, a.email
+    $query = "SELECT v.id_venta, v.fecha, v.total, v.estado, v.tipo_venta,
+                     a.usuario AS vendedor, a.email,
+                     c.nombre AS comprador, c.documento AS documento_comprador
               FROM VENTA v
               LEFT JOIN ADMINISTRADOR a ON v.id_vendedor = a.id_administrador
+              LEFT JOIN CLIENTE c ON v.id_cliente = c.id_cliente
               WHERE 1=1";
               
     $params = [];
@@ -164,6 +167,8 @@ try {
                         <th>ID Venta</th>
                         <th>Fecha y Hora</th>
                         <th>Vendedor</th>
+                        <th>Comprador</th>
+                        <th>Origen</th>
                         <th>Estado</th>
                         <th>Total ($)</th>
                         <th class="text-center">Acciones</th>
@@ -179,6 +184,17 @@ try {
                                 <small class="text-muted"><?= htmlspecialchars($v['email'] ?? '') ?></small>
                             </td>
                             <td>
+                                <div><?= htmlspecialchars($v['comprador'] ?? 'No registrado') ?></div>
+                                <small class="text-muted">Doc: <?= htmlspecialchars($v['documento_comprador'] ?? 'Sin documento') ?></small>
+                            </td>
+                            <td>
+                                <?php if (($v['tipo_venta'] ?? '') === 'Tienda'): ?>
+                                    <span class="badge bg-primary">Punto de venta</span>
+                                <?php else: ?>
+                                    <span class="badge bg-info text-dark">Online</span>
+                                <?php endif; ?>
+                            </td>
+                            <td>
                                 <?php if (($v['estado'] ?? 'Completada') === 'Anulada'): ?>
                                     <span class="badge bg-danger">Anulada</span>
                                 <?php else: ?>
@@ -190,6 +206,9 @@ try {
                                 <button class="btn btn-sm btn-outline-primary" onclick="verDetalle(<?= $v['id_venta'] ?>)" title="Ver Detalle">
                                     <i class="fa-solid fa-eye"></i>
                                 </button>
+                                <a class="btn btn-sm btn-outline-danger ms-1" href="../../public/factura.php?id=<?= (int)$v['id_venta'] ?>&amp;print=1" target="_blank" rel="noopener" title="Descargar o imprimir factura" aria-label="Descargar o imprimir factura">
+                                    <i class="fa-solid fa-file-invoice"></i>
+                                </a>
                                 <?php if (($v['estado'] ?? 'Completada') !== 'Anulada'): ?>
                                 <button class="btn btn-sm btn-outline-warning ms-1" onclick="abrirModificarVenta(<?= $v['id_venta'] ?>)" title="Modificar Cantidades">
                                     <i class="fa-solid fa-pencil"></i>
@@ -215,6 +234,10 @@ try {
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
+                    <div class="alert alert-light border d-flex flex-wrap gap-4 mb-3">
+                        <div><strong>Comprador:</strong> <span id="detalle_comprador">No registrado</span></div>
+                        <div><strong>Documento:</strong> <span id="detalle_documento">Sin documento</span></div>
+                    </div>
                     <table class="table table-bordered">
                         <thead class="table-light">
                             <tr>
@@ -245,12 +268,19 @@ try {
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold">Modificar Cantidades - Venta #<span id="mod_detalle_id"></span></h5>
+                    <h5 class="modal-title fw-bold">Editar Venta #<span id="mod_detalle_id"></span></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <form id="formModificarVenta">
                         <input type="hidden" name="id_venta" id="mod_id_venta">
+                        <div class="mb-3">
+                            <label for="mod_id_vendedor" class="form-label fw-bold">Usuario que realizó la venta</label>
+                            <select class="form-select" name="id_vendedor" id="mod_id_vendedor" required>
+                                <option value="">Selecciona un usuario</option>
+                            </select>
+                            <small class="text-muted">Vincula la venta con el administrador o vendedor responsable.</small>
+                        </div>
                         <table class="table table-bordered">
                             <thead class="table-light">
                                 <tr>
@@ -293,6 +323,8 @@ try {
                 .then(data => {
                     if(data.status === 'success') {
                         document.getElementById('detalle_id').innerText = id_venta.toString().padStart(5, '0');
+                        document.getElementById('detalle_comprador').textContent = data.comprador?.nombre || 'No registrado';
+                        document.getElementById('detalle_documento').textContent = data.comprador?.documento || 'Sin documento';
                         const tbody = document.getElementById('detalle_body');
                         tbody.innerHTML = '';
                         let total = 0;
@@ -326,17 +358,36 @@ try {
                     if(data.status === 'success') {
                         document.getElementById('mod_detalle_id').innerText = id_venta.toString().padStart(5, '0');
                         document.getElementById('mod_id_venta').value = id_venta;
+                        const vendedorSelect = document.getElementById('mod_id_vendedor');
+                        vendedorSelect.innerHTML = '<option value="">Selecciona un usuario</option>';
+                        (data.vendedores || []).forEach(vendedor => {
+                            const option = document.createElement('option');
+                            option.value = vendedor.id_administrador;
+                            const estado = vendedor.estado && vendedor.estado.toLowerCase() !== 'activo' ? ' · Inactivo' : '';
+                            option.textContent = `${vendedor.usuario} (${vendedor.nombre_rol})${estado}${vendedor.email ? ' · ' + vendedor.email : ''}`;
+                            vendedorSelect.appendChild(option);
+                        });
+                        vendedorSelect.value = data.id_vendedor || '';
                         const tbody = document.getElementById('modificar_body');
                         tbody.innerHTML = '';
                         
+                        const productos = data.productos || [];
                         data.detalle.forEach(item => {
+                            const idDetalle = item.id_detalle;
+                            const opciones = productos.map(producto => `
+                                <option value="${producto.id_repuesto}" data-code="${escapeHtml(producto.codigo_barras || producto.codigo_interno || '')}" data-price="${Number(producto.precio)}" ${Number(producto.id_repuesto) === Number(item.id_repuesto) ? 'selected' : ''}>
+                                    ${escapeHtml(producto.nombre)} · Stock: ${Number(producto.stock)}
+                                </option>
+                            `).join('');
                             tbody.innerHTML += `
-                                <tr>
-                                    <td class="align-middle">${item.codigo_barras || item.codigo_interno}</td>
-                                    <td class="align-middle">${item.nombre}</td>
-                                    <td class="text-end align-middle">$${parseFloat(item.precio_unitario).toFixed(2)}</td>
+                                <tr data-detail-id="${idDetalle}">
+                                    <td class="align-middle product-code">${escapeHtml(item.codigo_barras || item.codigo_interno || '')}</td>
+                                    <td class="align-middle">
+                                        <select class="form-select" name="items[${idDetalle}][id_repuesto]" onchange="actualizarProductoVenta(this)" required>${opciones}</select>
+                                    </td>
+                                    <td class="text-end align-middle product-price">$${parseFloat(item.precio_unitario).toFixed(2)}</td>
                                     <td>
-                                        <input type="number" class="form-control text-center fw-bold" name="cantidades[${item.id_repuesto}]" value="${item.cantidad}" min="1" required>
+                                        <input type="number" class="form-control text-center fw-bold" name="items[${idDetalle}][cantidad]" value="${item.cantidad}" min="1" required>
                                     </td>
                                 </tr>
                             `;
@@ -347,6 +398,19 @@ try {
                     }
                 })
                 .catch(err => console.error(err));
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            }[character]));
+        }
+
+        function actualizarProductoVenta(select) {
+            const option = select.selectedOptions[0];
+            const row = select.closest('tr');
+            row.querySelector('.product-code').textContent = option.dataset.code || '';
+            row.querySelector('.product-price').textContent = '$' + Number(option.dataset.price || 0).toFixed(2);
         }
 
         function guardarModificacionVenta() {

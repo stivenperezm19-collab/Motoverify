@@ -152,13 +152,10 @@ if ($currentIndex === false) {
                         <i class="fa-solid fa-cash-register fs-4"></i>
                     </div>
                     <div>
-                        <h5 class="fw-bold text-success mb-1">¡Tus repuestos ya fueron alistados por el vendedor en bodega!</h5>
-                        <p class="text-dark mb-0 small">Por favor acércate a la <strong>Caja Principal del Establecimiento</strong> con tu número de pedido <strong>#<?= str_pad($pedido['id_venta'], 5, '0', STR_PAD_LEFT) ?></strong> para pagar y retirar tus repuestos.</p>
+                        <h5 class="fw-bold text-success mb-1">¡Tu pedido está listo para recoger!</h5>
+                        <p class="text-dark mb-0 small">Acércate al comercio y presenta tu número de pedido <strong>#<?= str_pad($pedido['id_venta'], 5, '0', STR_PAD_LEFT) ?></strong>. El pago se realiza en caja al retirar los repuestos.</p>
                     </div>
                 </div>
-                <button type="button" class="btn btn-success btn-lg rounded-pill px-4 fw-bold shadow pulse-glow d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalPago">
-                    <i class="fa-solid fa-cash-register"></i> Pagar en Caja ($<?= number_format($pedido['total'], 0, ',', '.') ?>)
-                </button>
             </div>
         <?php elseif ($estado_pedido === 'En Preparación'): ?>
             <div class="alert alert-info border-info-subtle rounded-4 p-3 shadow-sm mb-4 d-flex align-items-center gap-3" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);">
@@ -167,7 +164,7 @@ if ($currentIndex === false) {
                 </div>
                 <div>
                     <h6 class="fw-bold text-dark mb-1">El vendedor está alistando tus repuestos en bodega</h6>
-                    <p class="text-muted small mb-0">Nuestro equipo está verificando los repuestos en bodega. Te notificaremos en cuanto estén en caja listos para tu pago y entrega inmediata.</p>
+                    <p class="text-muted small mb-0">Nuestro equipo está alistando tus repuestos. Te avisaremos cuando puedas acercarte al comercio a recogerlos.</p>
                 </div>
             </div>
         <?php elseif ($estado_pedido === 'Pendiente'): ?>
@@ -177,7 +174,7 @@ if ($currentIndex === false) {
                 </div>
                 <div>
                     <h6 class="fw-bold text-dark mb-1">Pedido recibido (Esperando alistamiento del vendedor)</h6>
-                    <p class="text-muted small mb-0">Tu solicitud ha sido enviada al personal de tienda. En breve un vendedor alistará tus productos para habilitar el cobro en caja.</p>
+                    <p class="text-muted small mb-0">Tu solicitud fue enviada al personal de tienda. Te avisaremos cuando tus productos estén listos para recoger.</p>
                 </div>
             </div>
         <?php elseif ($estado_pedido === 'Pagado'): ?>
@@ -234,7 +231,7 @@ if ($currentIndex === false) {
                         <div class="stepper-circle">
                             <i class="fa-solid <?= $currentIndex > 2 ? 'fa-check' : 'fa-cash-register' ?>"></i>
                         </div>
-                        <div class="stepper-label">3. Listo en Caja</div>
+                        <div class="stepper-label">3. Listo para recoger</div>
                     </div>
                     <div class="stepper-step <?= $currentIndex >= 3 ? ($currentIndex > 3 ? 'completed' : 'active') : '' ?>">
                         <div class="stepper-circle">
@@ -372,8 +369,7 @@ if ($currentIndex === false) {
                     </div>
 
                     <div class="mb-3">
-                        <span class="text-muted small d-block">Método:</span>
-                        <div class="fw-bold text-dark"><?= htmlspecialchars($pedido['metodo_pago'] ?? 'Contra Entrega') ?></div>
+                        <span class="text-muted small d-block">Forma de pago:</span><div class="fw-bold text-dark">Pago presencial en caja al recoger</div>
                     </div>
 
                     <?php if (!empty($pedido['fecha_pago'])): ?>
@@ -384,148 +380,15 @@ if ($currentIndex === false) {
                     <?php endif; ?>
 
                     <?php if ($estado_pedido === 'Listo para Pago'): ?>
-                        <button type="button" class="btn btn-success w-100 rounded-pill py-2 fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2 mt-2" data-bs-toggle="modal" data-bs-target="#modalPago">
-                            <i class="fa-solid fa-credit-card"></i> Pagar Ahora ($<?= number_format($pedido['total'], 0, ',', '.') ?>)
-                        </button>
+                        <div class="alert alert-success mb-0 small"><i class="fa-solid fa-store me-1"></i> Tu pedido está listo. Ve al comercio para pagar en caja y recogerlo.</div>
                     <?php elseif ($estado_pedido === 'Pendiente' || $estado_pedido === 'En Preparación'): ?>
-                        <div class="bg-light p-2 rounded text-center small text-muted">
-                            <i class="fa-solid fa-lock me-1"></i> El pago se habilitará cuando el vendedor prepare el producto.
-                        </div>
+                        <div class="bg-light p-2 rounded text-center small text-muted"><i class="fa-solid fa-hourglass-half me-1"></i> Te avisaremos cuando esté listo para recoger.</div>
                     <?php endif; ?>
                 </div>
             </div>
         </div>
 
     </main>
-
-    <!-- ============================================================ -->
-    <!-- MODAL DE PAGO PARA EL CLIENTE EN CAJA -->
-    <!-- ============================================================ -->
-    <div class="modal fade" id="modalPago" tabindex="-1" aria-labelledby="modalPagoLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg rounded-4">
-                <div class="modal-header bg-light border-bottom">
-                    <h5 class="modal-title fw-bold text-dark" id="modalPagoLabel">
-                        <i class="fa-solid fa-cash-register text-success me-2"></i> Pago en Caja del Establecimiento
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                </div>
-                <form id="formPagarPedido">
-                    <div class="modal-body p-4">
-                        <div class="bg-light rounded-3 p-3 border mb-3 text-center">
-                            <span class="text-muted small d-block">Total a Cancelar en Caja:</span>
-                            <span class="fw-bold text-primary fs-3">$<?= number_format($pedido['total'], 0, ',', '.') ?></span>
-                            <span class="badge bg-success-subtle text-success border border-success-subtle d-block mx-auto mt-1" style="width: fit-content;">
-                                <i class="fa-solid fa-check me-1"></i> Repuestos alistados en bodega
-                            </span>
-                        </div>
-
-                        <div class="alert alert-warning border-warning-subtle small mb-3">
-                            <i class="fa-solid fa-store me-1"></i> <strong>Instrucciones:</strong> Acércate a la caja principal del establecimiento e indica el número de pedido <strong>#<?= str_pad($pedido['id_venta'], 5, '0', STR_PAD_LEFT) ?></strong>.
-                        </div>
-
-                        <label class="form-label fw-bold text-dark small mb-2">Forma de Pago en la Caja:</label>
-
-                        <div class="d-flex flex-column gap-2 mb-3">
-                            <label class="p-3 border rounded-3 d-flex align-items-center gap-3 cursor-pointer" style="cursor: pointer;" id="lblCash">
-                                <input type="radio" name="pago_metodo" value="Efectivo en Caja" checked class="form-check-input mt-0">
-                                <div>
-                                    <strong class="text-dark d-block"><i class="fa-solid fa-money-bill-wave text-success me-1"></i> Efectivo en Caja</strong>
-                                    <span class="text-muted small">Entrega el dinero en efectivo directamente al cajero.</span>
-                                </div>
-                            </label>
-
-                            <label class="p-3 border rounded-3 d-flex align-items-center gap-3 cursor-pointer" style="cursor: pointer;" id="lblDatafono">
-                                <input type="radio" name="pago_metodo" value="Tarjeta / Datáfono en Caja" class="form-check-input mt-0">
-                                <div>
-                                    <strong class="text-dark d-block"><i class="fa-solid fa-credit-card text-primary me-1"></i> Tarjeta / Datáfono en Caja</strong>
-                                    <span class="text-muted small">Pago con tarjeta de débito o crédito en el datáfono del local.</span>
-                                </div>
-                            </label>
-
-                            <label class="p-3 border rounded-3 d-flex align-items-center gap-3 cursor-pointer" style="cursor: pointer;" id="lblTransfer">
-                                <input type="radio" name="pago_metodo" value="Transferencia / QR en Caja" class="form-check-input mt-0">
-                                <div>
-                                    <strong class="text-dark d-block"><i class="fa-solid fa-qrcode text-secondary me-1"></i> Transferencia QR en Caja</strong>
-                                    <span class="text-muted small">Escaneas el código QR Nequi / Bancolombia en el mostrador.</span>
-                                </div>
-                            </label>
-                        </div>
-
-                        <!-- Detalles de QR / comprobante si se elige -->
-                        <div id="boxTransferInfo" style="display: none;" class="bg-light p-3 rounded-3 border mb-3 small">
-                            <span class="fw-bold text-dark d-block mb-1">Cuentas para transferencia en caja:</span>
-                            <div class="text-muted mb-1">• <strong>Nequi:</strong> 310 123 4567 (Motoverify S.A.S)</div>
-                            <div class="text-muted mb-2">• <strong>Bancolombia Ahorros:</strong> 123-456789-01</div>
-                            <label class="form-label fw-semibold text-dark small mb-1">Número de comprobante / Referencia (Opcional):</label>
-                            <input type="text" id="comprobanteInput" class="form-control form-control-sm" placeholder="Ej: Transacción M-98234">
-                        </div>
-                    </div>
-                    <div class="modal-footer bg-light border-top">
-                        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cerrar</button>
-                        <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold" id="btnConfirmarPago">
-                            <i class="fa-solid fa-check-circle me-1"></i> Confirmar Pago en Caja
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-    // Toggle transfer info box
-    document.querySelectorAll('input[name="pago_metodo"]').forEach(r => {
-        r.addEventListener('change', function() {
-            const isTransfer = this.value.includes('Transferencia');
-            document.getElementById('boxTransferInfo').style.display = isTransfer ? 'block' : 'none';
-        });
-    });
-
-    // Envío del pago
-    document.getElementById('formPagarPedido').addEventListener('submit', function(e) {
-        e.preventDefault();
-
-        const btn = document.getElementById('btnConfirmarPago');
-        btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Registrando pago...';
-
-        const metodo = document.querySelector('input[name="pago_metodo"]:checked').value;
-        const comp = document.getElementById('comprobanteInput').value;
-
-        fetch('../../controllers/cliente_pedido_action.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                action: 'pagar_pedido',
-                id_venta: <?= $id_venta ?>,
-                metodo_pago: metodo,
-                comprobante: comp
-            })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.status === 'success') {
-                Swal.fire({
-                    icon: 'success',
-                    title: '¡Pago Exitoso!',
-                    text: data.message,
-                    confirmButtonColor: '#004ba8'
-                }).then(() => {
-                    window.location.reload();
-                });
-            } else {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-check-circle me-1"></i> Confirmar y Realizar Pago';
-                Swal.fire({ icon: 'error', title: 'Error', text: data.message });
-            }
-        })
-        .catch(err => {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-check-circle me-1"></i> Confirmar y Realizar Pago';
-            Swal.fire({ icon: 'error', title: 'Error', text: 'Error de conexión con el servidor.' });
-        });
-    });
-    </script>
 </body>
 </html>

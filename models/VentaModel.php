@@ -14,7 +14,9 @@ class VentaModel {
 
         try {
             // 1. Insertar la Venta
-            $queryVenta = "INSERT INTO VENTA (id_vendedor, id_cliente, subtotal, impuestos, total, estado) VALUES (?, ?, ?, ?, ?, 'Completada')";
+            $queryVenta = "INSERT INTO VENTA
+                           (id_vendedor, id_cliente, subtotal, impuestos, total, estado, tipo_venta, metodo_pago, estado_pedido, estado_pago, fecha_pago)
+                           VALUES (?, ?, ?, ?, ?, 'Completada', 'Tienda', 'Pago en Punto de Venta', 'Entregado', 'Pagado', NOW())";
             $stmtVenta = $this->conn->prepare($queryVenta);
             $stmtVenta->bind_param("iiddd", $id_vendedor, $id_cliente, $subtotal, $impuestos, $total);
             
@@ -167,72 +169,86 @@ class VentaModel {
         return $detalles;
     }
 
-    public function modificarVenta($id_venta, $nuevas_cantidades) {
+    public function modificarVenta($id_venta, $items, $id_vendedor) {
         $this->conn->begin_transaction();
         try {
-            // Validar estado
-            $check = $this->conn->prepare("SELECT estado FROM VENTA WHERE id_venta = ?");
+            $check = $this->conn->prepare("SELECT estado FROM VENTA WHERE id_venta = ? FOR UPDATE");
             $check->bind_param("i", $id_venta);
             $check->execute();
             $resCheck = $check->get_result();
-            if ($resCheck->num_rows === 0) throw new Exception("Venta no existe.");
-            $estado = $resCheck->fetch_assoc()['estado'];
-            if ($estado === 'Anulada') throw new Exception("No se puede modificar una venta anulada.");
+            if ($resCheck->num_rows === 0) throw new Exception("La venta no existe.");
+            if ($resCheck->fetch_assoc()['estado'] === 'Anulada') throw new Exception("No se puede modificar una venta anulada.");
             $check->close();
 
-            $viejos = $this->getDetallesRaw($id_venta);
-            
-            $stmtUpdateDetalle = $this->conn->prepare("UPDATE DETALLE_VENTA SET cantidad = ?, subtotal = ? WHERE id_venta = ? AND id_repuesto = ?");
-            $stmtRestarStock = $this->conn->prepare("UPDATE REPUESTO SET stock = stock - ? WHERE id_repuesto = ? AND stock >= ?");
-            $stmtSumarStock = $this->conn->prepare("UPDATE REPUESTO SET stock = stock + ? WHERE id_repuesto = ?");
+            $validarVendedor = $this->conn->prepare("SELECT a.id_administrador FROM ADMINISTRADOR a INNER JOIN ROL r ON r.id_rol = a.id_rol WHERE a.id_administrador = ? AND r.nombre_rol IN ('Administrador', 'Vendedor')");
+            $validarVendedor->bind_param("i", $id_vendedor);
+            $validarVendedor->execute();
+            if ($validarVendedor->get_result()->num_rows !== 1) throw new Exception("El usuario seleccionado no es un administrador o vendedor válido.");
+            $validarVendedor->close();
+
+            $stmtDetalles = $this->conn->prepare("SELECT id_detalle, id_repuesto, cantidad FROM DETALLE_VENTA WHERE id_venta = ? FOR UPDATE");
+            $stmtDetalles->bind_param("i", $id_venta);
+            $stmtDetalles->execute();
+            $resDetalles = $stmtDetalles->get_result();
+            $detalles = [];
+            while ($row = $resDetalles->fetch_assoc()) $detalles[(int)$row['id_detalle']] = $row;
+            $stmtDetalles->close();
+            if (count($detalles) !== count($items)) throw new Exception("La lista de productos de la venta cambió. Cierra el modal y vuelve a abrirlo.");
+
+            // Restaurar el inventario de las líneas anteriores dentro de la transacción.
+            $sumarStock = $this->conn->prepare("UPDATE REPUESTO SET stock = stock + ? WHERE id_repuesto = ?");
+            foreach ($detalles as $detalle) {
+                $cantidadAnterior = (int)$detalle['cantidad'];
+                $idAnterior = (int)$detalle['id_repuesto'];
+                $sumarStock->bind_param("ii", $cantidadAnterior, $idAnterior);
+                if (!$sumarStock->execute()) throw new Exception("No se pudo restaurar el inventario anterior.");
+            }
+            $sumarStock->close();
 
             $nuevoSubtotalVenta = 0;
+            $restarStock = $this->conn->prepare("UPDATE REPUESTO SET stock = stock - ? WHERE id_repuesto = ? AND stock >= ? AND UPPER(estado) = 'ACTIVO'");
+            $obtenerProducto = $this->conn->prepare("SELECT precio FROM REPUESTO WHERE id_repuesto = ? AND UPPER(estado) = 'ACTIVO'");
+            $actualizarDetalle = $this->conn->prepare("UPDATE DETALLE_VENTA SET id_repuesto = ?, cantidad = ?, precio_unitario = ?, subtotal = ? WHERE id_detalle = ? AND id_venta = ?");
 
-            foreach ($viejos as $viejo) {
-                $id_repuesto = $viejo['id_repuesto'];
-                $vieja_cant = $viejo['cantidad'];
-                $precio = $viejo['precio_unitario'];
-                
-                $nueva_cant = isset($nuevas_cantidades[$id_repuesto]) ? intval($nuevas_cantidades[$id_repuesto]) : $vieja_cant;
-                if ($nueva_cant < 1) $nueva_cant = 1; // Mínimo 1 para modificar (0 = anular)
+            foreach ($detalles as $idDetalle => $detalle) {
+                if (!isset($items[$idDetalle]) || !is_array($items[$idDetalle])) throw new Exception("Faltan productos de la venta.");
+                $idProducto = (int)($items[$idDetalle]['id_repuesto'] ?? 0);
+                $cantidad = (int)($items[$idDetalle]['cantidad'] ?? 0);
+                if ($idProducto <= 0 || $cantidad <= 0) throw new Exception("Selecciona un producto y una cantidad válida para cada línea.");
 
-                if ($nueva_cant > $vieja_cant) {
-                    $diff = $nueva_cant - $vieja_cant;
-                    $stmtRestarStock->bind_param("iii", $diff, $id_repuesto, $diff);
-                    $stmtRestarStock->execute();
-                    if ($stmtRestarStock->affected_rows === 0) {
-                        throw new Exception("Stock insuficiente para aumentar cantidad.");
-                    }
-                } else if ($nueva_cant < $vieja_cant) {
-                    $diff = $vieja_cant - $nueva_cant;
-                    $stmtSumarStock->bind_param("ii", $diff, $id_repuesto);
-                    $stmtSumarStock->execute();
-                }
+                $obtenerProducto->bind_param("i", $idProducto);
+                $obtenerProducto->execute();
+                $resProducto = $obtenerProducto->get_result();
+                if ($resProducto->num_rows === 0) throw new Exception("Uno de los productos ya no está activo o no existe.");
+                $precio = (float)$resProducto->fetch_assoc()['precio'];
 
-                // Actualizar detalle
-                $nuevoSubtotalDetalle = $nueva_cant * $precio;
-                $stmtUpdateDetalle->bind_param("idii", $nueva_cant, $nuevoSubtotalDetalle, $id_venta, $id_repuesto);
-                $stmtUpdateDetalle->execute();
+                $restarStock->bind_param("iii", $cantidad, $idProducto, $cantidad);
+                $restarStock->execute();
+                if ($restarStock->affected_rows !== 1) throw new Exception("Stock insuficiente para uno de los productos seleccionados.");
 
-                $nuevoSubtotalVenta += $nuevoSubtotalDetalle;
+                $subtotalDetalle = $cantidad * $precio;
+                $actualizarDetalle->bind_param("iiddii", $idProducto, $cantidad, $precio, $subtotalDetalle, $idDetalle, $id_venta);
+                if (!$actualizarDetalle->execute()) throw new Exception("No se pudo actualizar el detalle de la venta.");
+                $nuevoSubtotalVenta += $subtotalDetalle;
             }
+            $restarStock->close();
+            $obtenerProducto->close();
+            $actualizarDetalle->close();
 
             $impuestos = $nuevoSubtotalVenta * 0.19;
             $total = $nuevoSubtotalVenta + $impuestos;
-
-            $stmtUpdateVenta = $this->conn->prepare("UPDATE VENTA SET subtotal = ?, impuestos = ?, total = ? WHERE id_venta = ?");
-            $stmtUpdateVenta->bind_param("dddi", $nuevoSubtotalVenta, $impuestos, $total, $id_venta);
-            $stmtUpdateVenta->execute();
+            $stmtUpdateVenta = $this->conn->prepare("UPDATE VENTA SET id_vendedor = ?, subtotal = ?, impuestos = ?, total = ? WHERE id_venta = ?");
+            $stmtUpdateVenta->bind_param("idddi", $id_vendedor, $nuevoSubtotalVenta, $impuestos, $total, $id_venta);
+            if (!$stmtUpdateVenta->execute()) throw new Exception("No se pudo actualizar el total de la venta.");
             $stmtUpdateVenta->close();
 
             $this->conn->commit();
             return true;
         } catch (Exception $e) {
             $this->conn->rollback();
-            return false;
+            return $e->getMessage();
         }
     }
-
     /**
      * Registra un pedido realizado directamente por un Cliente en la tienda virtual
      * @param int $id_cliente ID del cliente autenticado
@@ -543,14 +559,16 @@ class VentaModel {
         $id_vendedor = (int)$id_vendedor;
         $notas_vendedor = trim($notas_vendedor);
 
-        $query = "UPDATE VENTA 
+        // La asignación ocurre en una sola operación: solo un vendedor puede tomar el pedido pendiente.
+        $query = "UPDATE VENTA
                   SET estado_pedido = 'En Preparación',
-                      id_vendedor = ?,
+                      id_vendedor = COALESCE(id_vendedor, ?),
                       notas_vendedor = IF(? != '', ?, notas_vendedor)
-                  WHERE id_venta = ? AND estado_pedido = 'Pendiente'";
-        
+                  WHERE id_venta = ? AND estado_pedido = 'Pendiente'
+                    AND (id_vendedor IS NULL OR id_vendedor = ?)";
+
         if ($stmt = $this->conn->prepare($query)) {
-            $stmt->bind_param("issi", $id_vendedor, $notas_vendedor, $notas_vendedor, $id_venta);
+            $stmt->bind_param("issii", $id_vendedor, $notas_vendedor, $notas_vendedor, $id_venta, $id_vendedor);
             $res = $stmt->execute();
             $affected = $stmt->affected_rows;
             $stmt->close();
@@ -558,7 +576,6 @@ class VentaModel {
         }
         return false;
     }
-
     /**
      * El vendedor finaliza la preparación física de los repuestos y marca el pedido como 'Listo para Pago'
      * En este momento, el cliente podrá proceder a realizar el pago.
@@ -568,14 +585,13 @@ class VentaModel {
         $id_vendedor = (int)$id_vendedor;
         $notas_vendedor = trim($notas_vendedor);
 
-        $query = "UPDATE VENTA 
+        $query = "UPDATE VENTA
                   SET estado_pedido = 'Listo para Pago',
-                      id_vendedor = COALESCE(id_vendedor, ?),
                       notas_vendedor = IF(? != '', ?, notas_vendedor)
-                  WHERE id_venta = ? AND estado_pedido IN ('Pendiente', 'En Preparación')";
-        
+                  WHERE id_venta = ? AND estado_pedido = 'En Preparación' AND id_vendedor = ?";
+
         if ($stmt = $this->conn->prepare($query)) {
-            $stmt->bind_param("issi", $id_vendedor, $notas_vendedor, $notas_vendedor, $id_venta);
+            $stmt->bind_param("ssii", $notas_vendedor, $notas_vendedor, $id_venta, $id_vendedor);
             $res = $stmt->execute();
             $affected = $stmt->affected_rows;
             $stmt->close();
@@ -583,7 +599,6 @@ class VentaModel {
         }
         return false;
     }
-
     /**
      * El cliente realiza o confirma el pago del pedido preparado
      * @param int $id_venta ID del pedido
@@ -625,14 +640,13 @@ class VentaModel {
         $id_vendedor = (int)$id_vendedor;
         $notas_envio = trim($notas_envio);
 
-        $query = "UPDATE VENTA 
+        $query = "UPDATE VENTA
                   SET estado_pedido = 'En Camino',
-                      id_vendedor = COALESCE(id_vendedor, ?),
                       notas_vendedor = IF(? != '', ?, notas_vendedor)
-                  WHERE id_venta = ? AND estado_pedido IN ('Pagado', 'Listo para Pago')";
-        
+                  WHERE id_venta = ? AND estado_pedido IN ('Pagado', 'Listo para Pago') AND id_vendedor = ?";
+
         if ($stmt = $this->conn->prepare($query)) {
-            $stmt->bind_param("issi", $id_vendedor, $notas_envio, $notas_envio, $id_venta);
+            $stmt->bind_param("ssii", $notas_envio, $notas_envio, $id_venta, $id_vendedor);
             $res = $stmt->execute();
             $affected = $stmt->affected_rows;
             $stmt->close();
@@ -640,7 +654,6 @@ class VentaModel {
         }
         return false;
     }
-
     /**
      * El vendedor o cajero registra el pago en caja del pedido en el establecimiento
      * @param int $id_venta ID del pedido
@@ -657,18 +670,18 @@ class VentaModel {
         $comprobante = trim($comprobante);
         $notas = trim($notas);
 
-        $query = "UPDATE VENTA 
+        $query = "UPDATE VENTA
                   SET estado_pedido = 'Pagado',
                       estado_pago = 'Pagado',
                       fecha_pago = NOW(),
-                      id_vendedor = COALESCE(id_vendedor, ?),
                       metodo_pago = IF(? != '', ?, metodo_pago),
                       comprobante_pago = IF(? != '', ?, comprobante_pago),
                       notas_vendedor = IF(? != '', CONCAT(COALESCE(notas_vendedor, ''), ' [Pago en Caja: ', ?, ']'), notas_vendedor)
-                  WHERE id_venta = ? AND estado != 'Cancelada' AND estado_pedido IN ('Pendiente', 'En Preparación', 'Listo para Pago')";
-        
+                  WHERE id_venta = ? AND estado != 'Cancelada'
+                    AND estado_pedido = 'Listo para Pago' AND id_vendedor = ?";
+
         if ($stmt = $this->conn->prepare($query)) {
-            $stmt->bind_param("issssssi", $id_vendedor, $metodo_pago, $metodo_pago, $comprobante, $comprobante, $notas, $notas, $id_venta);
+            $stmt->bind_param("ssssssii", $metodo_pago, $metodo_pago, $comprobante, $comprobante, $notas, $notas, $id_venta, $id_vendedor);
             $res = $stmt->execute();
             $affected = $stmt->affected_rows;
             $stmt->close();
@@ -676,7 +689,6 @@ class VentaModel {
         }
         return false;
     }
-
     /**
      * El vendedor marca el pedido como entregado al cliente en el mostrador del establecimiento
      */
@@ -684,14 +696,13 @@ class VentaModel {
         $id_venta = (int)$id_venta;
         $id_vendedor = (int)$id_vendedor;
 
-        $query = "UPDATE VENTA 
+        $query = "UPDATE VENTA
                   SET estado_pedido = 'Entregado',
-                      estado_pago = 'Pagado',
-                      id_vendedor = COALESCE(id_vendedor, ?)
-                  WHERE id_venta = ? AND estado_pedido IN ('Pagado', 'Listo para Pago', 'En Camino')";
-        
+                      estado_pago = 'Pagado'
+                  WHERE id_venta = ? AND estado_pedido = 'Pagado' AND id_vendedor = ?";
+
         if ($stmt = $this->conn->prepare($query)) {
-            $stmt->bind_param("ii", $id_vendedor, $id_venta);
+            $stmt->bind_param("ii", $id_venta, $id_vendedor);
             $res = $stmt->execute();
             $affected = $stmt->affected_rows;
             $stmt->close();
@@ -699,22 +710,25 @@ class VentaModel {
         }
         return false;
     }
-
     /**
      * Cancela o rechaza el pedido y restaura el stock reservado
      */
-    public function cancelarPedidoConReversion($id_venta, $motivo = '') {
+    public function cancelarPedidoConReversion($id_venta, $id_vendedor, $motivo = '') {
         $id_venta = (int)$id_venta;
+        $id_vendedor = (int)$id_vendedor;
         $motivo = trim($motivo);
 
         $this->conn->begin_transaction();
         try {
-            $check = $this->conn->prepare("SELECT estado, estado_pedido FROM VENTA WHERE id_venta = ?");
+            $check = $this->conn->prepare("SELECT estado, estado_pedido, id_vendedor FROM VENTA WHERE id_venta = ? FOR UPDATE");
             $check->bind_param("i", $id_venta);
             $check->execute();
             $res = $check->get_result();
             if ($res->num_rows === 0) throw new Exception("El pedido no existe.");
             $row = $res->fetch_assoc();
+            if (!empty($row['id_vendedor']) && (int)$row['id_vendedor'] !== $id_vendedor) {
+                throw new Exception("Este pedido está asignado a otro vendedor.");
+            }
             if ($row['estado'] === 'Cancelada' || $row['estado_pedido'] === 'Cancelado') {
                 throw new Exception("El pedido ya está cancelado.");
             }

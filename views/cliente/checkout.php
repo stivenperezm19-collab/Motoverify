@@ -107,19 +107,6 @@ $total = $subtotal + $impuestos;
         .form-control-custom { border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; font-size: 0.95rem; }
         .form-control-custom:focus { border-color: #004ba8; box-shadow: 0 0 0 3px rgba(0, 75, 168, 0.1); }
 
-        .payment-option-card {
-            border: 2px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 16px 20px;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-        .payment-option-card:hover { border-color: #004ba8; background-color: #f8fafc; }
-        .payment-option-card.selected { border-color: #004ba8; background-color: #eff6ff; }
-
         .summary-sticky { position: sticky; top: 140px; }
         .checkout-thumb { width: 50px; height: 50px; object-fit: contain; background: #f8fafc; border-radius: 8px; padding: 4px; border: 1px solid #e2e8f0; }
     </style>
@@ -210,48 +197,19 @@ $total = $subtotal + $impuestos;
                         </div>
                     </div>
 
-                    <!-- 2. Forma de Pago en Caja -->
+                    <!-- 2. Retiro del pedido en tienda -->
                     <div class="checkout-card">
                         <h4 class="checkout-title">
                             <span class="badge bg-primary rounded-circle" style="width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;">2</span>
-                            Forma de Pago en la Caja del Establecimiento
+                            Retiro del Pedido en Tienda
                         </h4>
-
-                        <p class="text-muted small mb-3">Indica cómo prefieres pagar al momento de acercarte a la caja:</p>
-
-                        <div class="row g-3">
-                            <div class="col-12">
-                                <label class="payment-option-card selected" id="optCash">
-                                    <input type="radio" name="metodo_pago" value="Efectivo en Caja" checked class="form-check-input mt-0 me-2">
-                                    <div>
-                                        <div class="fw-bold text-dark"><i class="fa-solid fa-money-bill-wave text-success me-2"></i>Pago en Efectivo en Caja</div>
-                                        <span class="text-muted small">Pagas en efectivo en la caja principal de la tienda al momento de retirar tus repuestos.</span>
-                                    </div>
-                                </label>
-                            </div>
-                            <div class="col-12">
-                                <label class="payment-option-card" id="optDatafono">
-                                    <input type="radio" name="metodo_pago" value="Tarjeta / Datáfono en Caja" class="form-check-input mt-0 me-2">
-                                    <div>
-                                        <div class="fw-bold text-dark"><i class="fa-solid fa-credit-card text-primary me-2"></i>Tarjeta Débito o Crédito (Datáfono en Caja)</div>
-                                        <span class="text-muted small">Pagas con tu tarjeta en el datáfono físico de la caja del establecimiento.</span>
-                                    </div>
-                                </label>
-                            </div>
-                            <div class="col-12">
-                                <label class="payment-option-card" id="optTransfer">
-                                    <input type="radio" name="metodo_pago" value="Transferencia / QR en Caja" class="form-check-input mt-0 me-2">
-                                    <div>
-                                        <div class="fw-bold text-dark"><i class="fa-solid fa-qrcode text-secondary me-2"></i>Transferencia o QR en Caja (Nequi / Bancolombia)</div>
-                                        <span class="text-muted small">Escaneas el código QR oficial de la tienda en el punto de pago.</span>
-                                    </div>
-                                </label>
-                            </div>
+                        <div class="alert alert-success mb-0">
+                            <i class="fa-solid fa-store me-2"></i>
+                            Confirma tu solicitud. El vendedor alistará los repuestos y podrás recogerlos en el mostrador cuando el pedido esté listo. El pago se realiza presencialmente en la tienda al retirar.
                         </div>
                     </div>
 
                 </div>
-
                 <!-- Columna Resumen del Pedido (Sticky) -->
                 <div class="col-12 col-lg-5">
                     <div class="checkout-card summary-sticky">
@@ -316,14 +274,6 @@ $total = $subtotal + $impuestos;
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-    // Radio button styling
-    document.querySelectorAll('input[name="metodo_pago"]').forEach(radio => {
-        radio.addEventListener('change', function() {
-            document.querySelectorAll('.payment-option-card').forEach(c => c.classList.remove('selected'));
-            this.closest('.payment-option-card').classList.add('selected');
-        });
-    });
-
     // Envío del formulario de compra
     document.getElementById('checkoutForm').addEventListener('submit', function(e) {
         e.preventDefault();
@@ -338,7 +288,8 @@ $total = $subtotal + $impuestos;
             direccion_envio: formData.get('direccion_envio'),
             ciudad_envio: formData.get('ciudad_envio'),
             telefono_contacto: formData.get('telefono_contacto'),
-            metodo_pago: formData.get('metodo_pago'),
+            nombre_receptor: formData.get('nombre_receptor'),
+            documento: formData.get('documento'),
             notas: formData.get('notas')
         };
 

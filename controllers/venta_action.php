@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if ($action === 'get_detalle') {
         $id_venta = intval($_GET['id_venta'] ?? 0);
         if ($id_venta > 0) {
-            $query = "SELECT vd.id_repuesto, vd.cantidad, vd.precio_unitario, r.nombre, r.codigo_barras, r.codigo_interno 
+            $query = "SELECT vd.id_detalle, vd.id_repuesto, vd.cantidad, vd.precio_unitario, r.nombre, r.codigo_barras, r.codigo_interno
                       FROM DETALLE_VENTA vd 
                       JOIN REPUESTO r ON vd.id_repuesto = r.id_repuesto 
                       WHERE vd.id_venta = $id_venta";
@@ -29,7 +29,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                     $detalle[] = $row;
                 }
             }
-            echo json_encode(['status' => 'success', 'detalle' => $detalle]);
+            $resComprador = $conn->query("SELECT c.nombre, c.documento FROM VENTA v LEFT JOIN CLIENTE c ON v.id_cliente = c.id_cliente WHERE v.id_venta = $id_venta");
+            $comprador = $resComprador ? $resComprador->fetch_assoc() : null;
+            $productos = [];
+            $resProductos = $conn->query("SELECT id_repuesto, nombre, codigo_barras, codigo_interno, precio, stock FROM REPUESTO WHERE UPPER(estado) = 'ACTIVO' ORDER BY nombre");
+            if ($resProductos) {
+                while ($producto = $resProductos->fetch_assoc()) {
+                    $productos[] = $producto;
+                }
+            }
+            $vendedores = [];
+            $resVendedores = $conn->query("SELECT a.id_administrador, a.usuario, a.email, a.estado, r.nombre_rol FROM ADMINISTRADOR a INNER JOIN ROL r ON r.id_rol = a.id_rol WHERE r.nombre_rol IN ('Administrador', 'Vendedor') ORDER BY a.usuario");
+            if ($resVendedores) {
+                while ($vendedor = $resVendedores->fetch_assoc()) {
+                    $vendedores[] = $vendedor;
+                }
+            }
+            $resVenta = $conn->query("SELECT id_vendedor FROM VENTA WHERE id_venta = $id_venta");
+            $ventaActual = $resVenta ? $resVenta->fetch_assoc() : null;
+            echo json_encode([
+                'status' => 'success',
+                'detalle' => $detalle,
+                'comprador' => $comprador ?: ['nombre' => null, 'documento' => null],
+                'productos' => $productos,
+                'vendedores' => $vendedores,
+                'id_vendedor' => $ventaActual['id_vendedor'] ?? ''
+            ]);
             exit;
         } else {
             echo json_encode(['status' => 'error', 'message' => 'ID de venta inválido.']);
@@ -39,16 +64,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $action = $_POST['action'] ?? '';
+    $jsonInput = json_decode(file_get_contents('php://input'), true);
+    $requestData = array_merge(is_array($jsonInput) ? $jsonInput : [], $_POST);
+    $action = $requestData['action'] ?? '';
 
     if ($action === 'guardar_venta') {
         // Datos enviados desde el carrito vía JSON o form normal
         // Usaremos JSON raw para facilitar arrays complejos desde el frontend
-        $data = json_decode(file_get_contents("php://input"), true);
-        
-        if (!$data && isset($_POST['carrito'])) {
-            $data = $_POST;
+        if (!in_array($_SESSION['rol'], ['Vendedor', 'Administrador'], true)) {
+            echo json_encode(['status' => 'error', 'message' => 'No tienes permiso para registrar ventas.']);
+            exit;
         }
+
+        $data = $requestData;
 
         $carrito = $data['carrito'] ?? [];
         $cliente_doc = trim($data['cliente_doc'] ?? '');
@@ -66,6 +94,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $conn->query("INSERT INTO CLIENTE (documento, nombre) VALUES ('$docEsc', '$nomEsc')");
                 $id_cliente = $conn->insert_id;
             }
+        } elseif (!empty($cliente_nombre)) {
+            // Si el vendedor registra un nombre sin documento, conservarlo en la factura.
+            $stmtCliente = $conn->prepare("INSERT INTO CLIENTE (nombre) VALUES (?)");
+            $stmtCliente->bind_param("s", $cliente_nombre);
+            if ($stmtCliente->execute()) {
+                $id_cliente = $stmtCliente->insert_id;
+            }
+            $stmtCliente->close();
         }
 
         $id_vendedor = $_SESSION['user_id'];
@@ -153,13 +189,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $id_venta = intval($_POST['id_venta'] ?? 0);
-        $cantidades = $_POST['cantidades'] ?? [];
+        $items = $_POST['items'] ?? [];
+        $id_vendedor = intval($_POST['id_vendedor'] ?? 0);
 
-        if ($id_venta > 0 && !empty($cantidades)) {
-            if ($ventaModel->modificarVenta($id_venta, $cantidades)) {
+        if ($id_venta > 0 && $id_vendedor > 0 && !empty($items)) {
+            $resultado = $ventaModel->modificarVenta($id_venta, $items, $id_vendedor);
+            if ($resultado === true) {
                 echo json_encode(['status' => 'success', 'message' => 'Venta modificada exitosamente.']);
             } else {
-                echo json_encode(['status' => 'error', 'message' => 'Error al modificar la venta. Verifique el stock o el estado.']);
+                echo json_encode(['status' => 'error', 'message' => $resultado ?: 'Error al modificar la venta. Verifique los productos, el stock o el estado.']);
             }
         } else {
             echo json_encode(['status' => 'error', 'message' => 'Datos inválidos.']);

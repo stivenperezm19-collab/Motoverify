@@ -86,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             echo json_encode([
                 'status' => 'error',
-                'message' => 'No se pudo iniciar la preparación. Es posible que el pedido ya no esté en estado "Pendiente".'
+                'message' => 'Otro vendedor ya tomó el pedido o el estado cambió. Actualiza la lista e inténtalo de nuevo.'
             ]);
             exit;
         }
@@ -104,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             echo json_encode([
                 'status' => 'error',
-                'message' => 'No se pudo marcar como listo para pago. Verifica el estado actual del pedido.'
+                'message' => 'Solo el vendedor asignado puede avanzar este pedido.'
             ]);
             exit;
         }
@@ -142,7 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             echo json_encode([
                 'status' => 'error',
-                'message' => 'No se pudo registrar el cobro en caja. Verifica el estado del pedido.'
+                'message' => 'El pedido debe estar listo para recoger y asignado a tu usuario antes de registrar el pago.'
             ]);
             exit;
         }
@@ -160,7 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             echo json_encode([
                 'status' => 'error',
-                'message' => 'No se pudo registrar la entrega en mostrador. Verifica el estado del pedido.'
+                'message' => 'El pedido debe estar pagado y asignado a tu usuario antes de registrar la entrega.'
             ]);
             exit;
         }
@@ -169,7 +169,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 5. RECHAZAR O CANCELAR PEDIDO (RESTAURANDO STOCK)
     if ($action === 'cancelar_pedido') {
         $motivo = trim($inputData['motivo'] ?? 'Cancelado por el vendedor en revisión');
-        $ok = $ventaModel->cancelarPedidoConReversion($id_venta, $motivo);
+        $ok = $ventaModel->cancelarPedidoConReversion($id_venta, $id_vendedor, $motivo);
         if ($ok) {
             echo json_encode([
                 'status' => 'success',

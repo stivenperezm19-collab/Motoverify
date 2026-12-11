@@ -11,7 +11,9 @@ if ($id_venta <= 0) {
 }
 
 // Obtener datos de la venta y el cliente
-$queryVenta = "SELECT v.*, c.nombre as cliente_nombre, c.documento as cliente_doc, c.telefono, c.correo, a.usuario as vendedor 
+$queryVenta = "SELECT v.*, c.nombre as cliente_nombre, c.documento as cliente_doc,
+                      c.telefono as cliente_telefono, c.correo as cliente_correo,
+                      a.usuario as vendedor, a.email as vendedor_email
                FROM VENTA v 
                LEFT JOIN CLIENTE c ON v.id_cliente = c.id_cliente 
                LEFT JOIN ADMINISTRADOR a ON v.id_vendedor = a.id_administrador
@@ -52,16 +54,19 @@ if ($resDetalle) {
     <style>
         body { background-color: #f0f2f5; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
         .invoice-container { background: #fff; max-width: 800px; margin: 40px auto; padding: 40px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        .invoice-header { border-bottom: 2px solid #004ba8; padding-bottom: 20px; margin-bottom: 30px; }
+        .invoice-header { border-bottom: 2px solid #004ba8; padding-bottom: 20px; margin-bottom: 24px; }
         .logo { max-height: 80px; }
         .invoice-title { font-weight: 800; color: #004ba8; font-size: 2rem; }
         .table th { background-color: #f8f9fa; color: #333; font-weight: bold; }
         .total-row { font-size: 1.2rem; font-weight: bold; color: #004ba8; }
         .text-muted { color: #6c757d !important; }
+        .invoice-meta { background: #f8f9fc; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; margin-bottom: 24px; }
         @media print {
+            @page { size: A4; margin: 12mm; }
             body { background: white; margin: 0; padding: 0; }
-            .invoice-container { box-shadow: none; margin: 0; padding: 20px; max-width: 100%; border: none; }
+            .invoice-container { box-shadow: none; margin: 0; padding: 8px; max-width: 100%; border: none; }
             .btn-print { display: none; }
+            .table-responsive { overflow: visible !important; }
         }
     </style>
 </head>
@@ -93,15 +98,31 @@ if ($resDetalle) {
                 <h5 class="fw-bold mb-2 text-dark">Información de la Empresa</h5>
                 <p class="mb-1 fw-semibold">MOTOVERIFY</p>
                 <p class="mb-1 text-muted">NIT: 900.123.456-7</p>
-                <p class="mb-1 text-muted">Vendedor: <?= htmlspecialchars($venta['vendedor']) ?></p>
+                <p class="mb-1 text-muted">Vendedor: <?= htmlspecialchars($venta['vendedor'] ?? 'Sin asignar') ?></p>
+                <?php if (!empty($venta['vendedor_email'])): ?>
+                    <p class="mb-1 text-muted">Correo: <?= htmlspecialchars($venta['vendedor_email']) ?></p>
+                <?php endif; ?>
             </div>
             <div class="col-sm-6 text-sm-end mt-3 mt-sm-0">
                 <h5 class="fw-bold mb-2 text-dark">Facturar a:</h5>
-                <p class="mb-1 fw-semibold"><?= htmlspecialchars($venta['cliente_nombre'] ?? 'Consumidor Final') ?></p>
+                <?php $esMostrador = ($venta['cliente_doc'] ?? '') === '000000000' || ($venta['cliente_nombre'] ?? '') === 'Cliente Mostrador'; ?>
+                <p class="mb-1 fw-semibold"><?= htmlspecialchars($esMostrador ? 'Consumidor Final' : ($venta['cliente_nombre'] ?? 'Consumidor Final')) ?></p>
                 <?php if(!empty($venta['cliente_doc']) && $venta['cliente_doc'] !== '000000000'): ?>
                     <p class="mb-1 text-muted">Doc/NIT: <?= htmlspecialchars($venta['cliente_doc']) ?></p>
                 <?php endif; ?>
+                <?php if (!empty($venta['cliente_telefono'])): ?>
+                    <p class="mb-1 text-muted">Teléfono: <?= htmlspecialchars($venta['cliente_telefono']) ?></p>
+                <?php endif; ?>
+                <?php if (!empty($venta['cliente_correo'])): ?>
+                    <p class="mb-1 text-muted">Correo: <?= htmlspecialchars($venta['cliente_correo']) ?></p>
+                <?php endif; ?>
             </div>
+        </div>
+
+        <div class="invoice-meta row g-2 small">
+            <div class="col-6 col-md-4"><strong>Origen:</strong> <?= ($venta['tipo_venta'] ?? '') === 'Tienda' ? 'Punto de venta' : 'Pedido de cliente' ?></div>
+            <div class="col-6 col-md-4"><strong>Pago:</strong> <?= htmlspecialchars($venta['metodo_pago'] ?? 'No registrado') ?></div>
+            <div class="col-12 col-md-4"><strong>Estado:</strong> <?= ($venta['estado_pago'] ?? '') === 'Pagado' ? 'Pagado' : 'Pendiente de pago' ?></div>
         </div>
 
         <div class="table-responsive">
@@ -120,7 +141,7 @@ if ($resDetalle) {
                             <td class="text-center"><?= $d['cantidad'] ?></td>
                             <td>
                                 <span class="fw-semibold"><?= htmlspecialchars($d['nombre']) ?></span><br>
-                                <small class="text-muted">Ref: <?= htmlspecialchars($d['codigo_interno']) ?></small>
+                                <small class="text-muted">Ref: <?= htmlspecialchars($d['codigo_interno'] ?: $d['codigo_barras']) ?></small>
                             </td>
                             <td class="text-end">$<?= number_format($d['precio_unitario'], 2) ?></td>
                             <td class="text-end">$<?= number_format($d['subtotal'], 2) ?></td>

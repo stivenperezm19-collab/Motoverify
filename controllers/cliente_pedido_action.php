@@ -280,7 +280,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $telefono = trim($inputData['telefono_contacto'] ?? '');
         $direccion = 'Retiro en Mostrador / Tienda Física';
         $ciudad = 'En Establecimiento';
-        $metodo_pago = trim($inputData['metodo_pago'] ?? 'Pago en Caja');
+        // El cliente solo solicita el pedido; el pago se registra en caja al recogerlo.
+        $metodo_pago = 'Pago presencial al recoger';
         $notas = trim($inputData['notas'] ?? '');
 
         // Recalcular y validar todos los items estrictamente desde la base de datos
@@ -333,13 +334,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['carrito'] = [];
 
             // Actualizar teléfono o documento en el perfil del cliente si estaban vacíos
-            if (!empty($documento) || !empty($telefono)) {
-                $docEsc = $conn->real_escape_string($documento);
-                $telEsc = $conn->real_escape_string($telefono);
-                $conn->query("UPDATE CLIENTE 
-                              SET documento = IF(documento IS NULL OR documento = '', '$docEsc', documento),
-                                  telefono = IF(telefono IS NULL OR telefono = '', '$telEsc', telefono)
-                              WHERE id_cliente = $id_cliente");
+            if (!empty($nombre_receptor) || !empty($documento) || !empty($telefono)) {
+                $profileStmt = $conn->prepare("UPDATE CLIENTE
+                    SET nombre = IF(nombre IS NULL OR nombre = '', ?, nombre),
+                        documento = IF(documento IS NULL OR documento = '', ?, documento),
+                        telefono = IF(telefono IS NULL OR telefono = '', ?, telefono)
+                    WHERE id_cliente = ?");
+                $profileStmt->bind_param("sssi", $nombre_receptor, $documento, $telefono, $id_cliente);
+                $profileStmt->execute();
+                $profileStmt->close();
             }
 
             echo json_encode([
@@ -359,47 +362,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // 6. PROCEDER AL PAGO DEL PEDIDO PREPARADO
+    // El pedido solo se paga presencialmente en caja al momento de recogerlo.
     if ($action === 'pagar_pedido') {
-        if (!isset($_SESSION['user_id']) || !isset($_SESSION['rol']) || $_SESSION['rol'] !== 'Cliente') {
-            echo json_encode([
-                'status' => 'error',
-                'auth_required' => true,
-                'message' => 'Debes iniciar sesión con tu cuenta de Cliente para realizar el pago.'
-            ]);
-            exit;
-        }
-
-        $id_cliente = (int)$_SESSION['user_id'];
-        $id_venta = (int)($inputData['id_venta'] ?? 0);
-        $metodo_pago = trim($inputData['metodo_pago'] ?? '');
-        $comprobante = trim($inputData['comprobante'] ?? '');
-
-        if ($id_venta <= 0) {
-            echo json_encode(['status' => 'error', 'message' => 'Identificador de pedido no válido.']);
-            exit;
-        }
-
-        if (empty($metodo_pago)) {
-            echo json_encode(['status' => 'error', 'message' => 'Por favor selecciona un método de pago válido.']);
-            exit;
-        }
-
-        $ok = $ventaModel->procesarPagoCliente($id_venta, $id_cliente, $metodo_pago, $comprobante);
-
-        if ($ok) {
-            echo json_encode([
-                'status' => 'success',
-                'message' => '¡Pago registrado y confirmado exitosamente! Tu pedido ahora está pagado y el vendedor procederá con el despacho.',
-                'id_venta' => $id_venta
-            ]);
-            exit;
-        } else {
-            echo json_encode([
-                'status' => 'error',
-                'message' => 'No se pudo registrar el pago. Verifica que el pedido esté en estado "Listo para Pago" y pertenezca a tu cuenta.'
-            ]);
-            exit;
-        }
+        echo json_encode([
+            'status' => 'error',
+            'message' => 'El pedido se paga presencialmente en la caja del comercio al momento de recogerlo.'
+        ]);
+        exit;
     }
 }
 

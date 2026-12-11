@@ -1,10 +1,24 @@
 <?php
 session_start();
-// Validación estricta de Vendedor (o Administrador)
-if (!isset($_SESSION['user_id']) || !in_array($_SESSION['rol'], ['Vendedor', 'Administrador'])) {
-    header('Location: ../../index.php');
+
+if (!isset($_SESSION['user_id']) || !isset($_SESSION['rol'])) {
+    header('Location: ../../public/index.php?login=1');
     exit;
 }
+
+$rolesPermitidos = ['Vendedor', 'Administrador'];
+if (!in_array($_SESSION['rol'], $rolesPermitidos, true)) {
+    if ($_SESSION['rol'] === 'Administrador') {
+        header('Location: ../admin/dashboard.php');
+    } elseif ($_SESSION['rol'] === 'Cliente') {
+        header('Location: ../cliente/dashboard.php');
+    } else {
+        header('Location: ../../public/index.php?login=1');
+    }
+    exit;
+}
+
+// Validación estricta de Vendedor (o Administrador)
 
 require_once '../../config/database.php';
 require_once '../../models/VentaModel.php';
@@ -250,6 +264,7 @@ $pedidos = $ventaModel->getPedidosClientes([
                             </tr>
                         <?php else: ?>
                             <?php foreach ($pedidos as $p): 
+                                $asignadoAOtro = !empty($p['id_vendedor']) && (int)$p['id_vendedor'] !== $id_vendedor_actual;
                                 // Clases de badge para estado de pedido
                                 $badgePedido = 'bg-secondary text-white';
                                 if ($p['estado_pedido'] === 'Pendiente') $badgePedido = 'bg-warning text-dark pulse-badge';
@@ -306,13 +321,16 @@ $pedidos = $ventaModel->getPedidosClientes([
                                             <span class="badge bg-light text-secondary border">
                                                 <i class="fa-solid fa-user-check me-1 text-primary"></i><?= htmlspecialchars($p['vendedor_usuario']) ?>
                                             </span>
+                                        <?php elseif (!empty($p['id_vendedor'])): ?>
+                                            <span class="badge bg-light text-secondary border">Asignado a otro vendedor</span>
                                         <?php else: ?>
                                             <span class="badge bg-light text-muted border">Sin asignar</span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end">
-                                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold shadow-sm" onclick="abrirModalRevision(<?= $p['id_venta'] ?>)">
-                                            <i class="fa-solid fa-box-open me-1"></i> Revisar / Preparar
+                                        <button type="button" class="btn btn-sm <?= $asignadoAOtro ? 'btn-outline-secondary' : 'btn-primary' ?> rounded-pill px-3 fw-semibold shadow-sm" onclick="abrirModalRevision(<?= $p['id_venta'] ?>)">
+                                            <i class="fa-solid <?= $asignadoAOtro ? 'fa-eye' : 'fa-box-open' ?> me-1"></i>
+                                            <?= $asignadoAOtro ? 'Ver pedido' : ($p['estado_pedido'] === 'Pendiente' ? 'Tomar pedido' : 'Gestionar pedido') ?>
                                         </button>
                                     </td>
                                 </tr>
@@ -438,6 +456,7 @@ $pedidos = $ventaModel->getPedidosClientes([
     <script>
     let currentPedido = null;
     const modalRevisar = new bootstrap.Modal(document.getElementById('modalRevisar'));
+    const vendedorActualId = <?= (int)$id_vendedor_actual ?>;
 
     // Abre el modal y carga los datos frescos del pedido
     function abrirModalRevision(idVenta) {
@@ -468,6 +487,7 @@ $pedidos = $ventaModel->getPedidosClientes([
 
     // Renderiza la vista del pedido en el modal
     function renderizarModal(p) {
+        const asignadoAOtro = Number(p.id_vendedor || 0) > 0 && Number(p.id_vendedor) !== vendedorActualId;
         document.getElementById('mIdPedido').textContent = `#${String(p.id_venta).padStart(5, '0')}`;
         document.getElementById('mFechaPedido').textContent = `Recibido el ${new Date(p.fecha).toLocaleString('es-CO')}`;
 
@@ -486,6 +506,7 @@ $pedidos = $ventaModel->getPedidosClientes([
         }
 
         document.getElementById('mNotasVendedor').value = p.notas_vendedor || '';
+        document.getElementById('mNotasVendedor').disabled = asignadoAOtro;
 
         // Stepper
         const pasos = ['Pendiente', 'En Preparación', 'Listo para Pago', 'Pagado', 'Entregado'];
@@ -561,7 +582,10 @@ $pedidos = $ventaModel->getPedidosClientes([
         const contBotones = document.getElementById('mBotonesAccion');
         contBotones.innerHTML = '';
 
-        if (p.estado_pedido === 'Pendiente') {
+        if (asignadoAOtro) {
+            contBotones.innerHTML = '<span class="text-muted small align-self-center" id="pedidoAsignadoMensaje"></span>';
+            document.getElementById('pedidoAsignadoMensaje').textContent = `Pedido asignado a ${p.vendedor_usuario || 'otro vendedor'}; solo esa persona puede gestionarlo.`;
+        } else if (p.estado_pedido === 'Pendiente') {
             contBotones.innerHTML = `
                 <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold" onclick="iniciarPreparacionModal(${p.id_venta})">
                     <i class="fa-solid fa-boxes-stacked me-2"></i> Iniciar Preparación en Bodega
@@ -577,9 +601,6 @@ $pedidos = $ventaModel->getPedidosClientes([
             contBotones.innerHTML = `
                 <button type="button" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm" onclick="abrirCobroCajaModal(${p.id_venta})">
                     <i class="fa-solid fa-cash-register me-2"></i> Cobrar en Caja
-                </button>
-                <button type="button" class="btn btn-outline-primary rounded-pill px-3 fw-semibold" onclick="entregarModal(${p.id_venta})" title="Entregar repuestos">
-                    <i class="fa-solid fa-handshake me-1"></i> Entregar en Mostrador
                 </button>
             `;
         } else if (p.estado_pedido === 'Pagado' || p.estado_pedido === 'En Camino') {
@@ -603,7 +624,7 @@ $pedidos = $ventaModel->getPedidosClientes([
         }
 
         // Si ya está entregado o cancelado, deshabilitar botón de cancelación
-        document.getElementById('btnModalCancelarPedido').style.display = (p.estado_pedido === 'Entregado' || p.estado_pedido === 'Cancelado') ? 'none' : 'inline-block';
+        document.getElementById('btnModalCancelarPedido').style.display = (asignadoAOtro || p.estado_pedido === 'Entregado' || p.estado_pedido === 'Cancelado') ? 'none' : 'inline-block';
     }
 
     // Acción 1: Iniciar preparación

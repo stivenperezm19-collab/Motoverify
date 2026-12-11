@@ -1,10 +1,24 @@
 <?php
 session_start();
-// Validación estricta de Vendedor
-if (!isset($_SESSION['user_id']) || $_SESSION['rol'] !== 'Vendedor') {
-    header('Location: ../../index.php');
+
+if (!isset($_SESSION['user_id']) || !isset($_SESSION['rol'])) {
+    header('Location: ../../public/index.php?login=1');
     exit;
 }
+
+$rolesPermitidos = ['Vendedor'];
+if (!in_array($_SESSION['rol'], $rolesPermitidos, true)) {
+    if ($_SESSION['rol'] === 'Administrador') {
+        header('Location: ../admin/dashboard.php');
+    } elseif ($_SESSION['rol'] === 'Cliente') {
+        header('Location: ../cliente/dashboard.php');
+    } else {
+        header('Location: ../../public/index.php?login=1');
+    }
+    exit;
+}
+
+// Validación estricta de Vendedor
 require_once '../../config/database.php';
 require_once '../../models/MarcaModel.php';
 require_once '../../models/CategoriaModel.php';
@@ -326,8 +340,20 @@ $repuestos = $repModel->getForPos();
                     .then(res => res.json())
                     .then(data => {
                         if(data.status === 'success') {
-                            Swal.fire('¡Éxito!', 'Venta registrada (ID: ' + data.id_venta + ')', 'success')
-                            .then(() => window.location.reload());
+                            Swal.fire({
+                                icon: 'success',
+                                title: '¡Venta registrada!',
+                                text: 'Venta #' + String(data.id_venta).padStart(5, '0') + ' guardada a tu nombre.',
+                                showCancelButton: true,
+                                confirmButtonText: 'Imprimir factura',
+                                cancelButtonText: 'Nueva venta',
+                                allowOutsideClick: false
+                            }).then((result) => {
+                                if (result.isConfirmed) {
+                                    window.open('../../public/factura.php?id=' + encodeURIComponent(data.id_venta) + '&print=1', '_blank');
+                                }
+                                window.location.reload();
+                            });
                         } else {
                             Swal.fire('Error', data.message, 'error');
                         }

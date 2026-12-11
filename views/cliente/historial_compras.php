@@ -117,12 +117,12 @@ $pedidos = $ventaModel->getPedidosByCliente($id_cliente);
                                     </td>
                                     <td>
                                         <span class="badge bg-light text-secondary border">
-                                            <?= htmlspecialchars($p['metodo_pago'] ?? 'Pago en Caja') ?>
+                                            Pago presencial al recoger
                                         </span>
                                     </td>
                                     <td>
                                         <span class="badge <?= $badgeClass ?> px-3 py-1 rounded-pill">
-                                            <?= htmlspecialchars($p['estado_pedido'] ?? 'Pendiente') ?>
+                                            <?= htmlspecialchars(($p['estado_pedido'] ?? '') === 'Listo para Pago' ? 'Listo para recoger' : ($p['estado_pedido'] ?? 'Pendiente')) ?>
                                         </span>
                                     </td>
                                     <td class="fw-bold text-dark fs-6">
@@ -131,8 +131,8 @@ $pedidos = $ventaModel->getPedidosByCliente($id_cliente);
                                     <td class="text-end">
                                         <div class="d-flex justify-content-end gap-2">
                                             <?php if ($p['estado_pedido'] === 'Listo para Pago'): ?>
-                                                <a href="detalle_compra.php?id=<?= $p['id_venta'] ?>" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-sm" title="El vendedor ya preparó tu pedido. Haz clic para pagar en caja.">
-                                                    <i class="fa-solid fa-cash-register me-1"></i> Pagar en Caja
+                                                <a href="detalle_compra.php?id=<?= $p['id_venta'] ?>" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-sm" title="Tu pedido está listo para recoger en el comercio.">
+                                                    <i class="fa-solid fa-store me-1"></i> Listo para recoger
                                                 </a>
                                             <?php endif; ?>
                                             <a href="detalle_compra.php?id=<?= $p['id_venta'] ?>" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" title="Ver detalle del pedido">
